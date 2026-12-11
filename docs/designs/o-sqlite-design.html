@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>o-sqlite · Architecture &amp; Interactive Query Builder Design</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<style>
+  :root {
+    --bg: #0c0f17;
+    --panel: #141926;
+    --panel-2: #1a2133;
+    --border: #2a344f;
+    --text: #e6ecf8;
+    --muted: #8c98b8;
+    --kw-file: #60a5fa;
+    --kw-struct: #34d399;
+    --kw-field: #fbbf24;
+    --kw-func: #c084fc;
+    --kw-method: #38bdf8;
+    --focus: #f59e0b;
+    --internal: #64748b;
+    --cross-type: #38bdf8;
+    --cross-sub: #f472b6;
+    --mono: "JetBrains Mono", "SF Mono", Menlo, ui-monospace, monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.55; }
+  a { color: #93c5fd; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code { font-family: var(--mono); font-size: 0.9em; background: rgba(148,163,184,0.12); padding: 1px 5px; border-radius: 4px; color: #f8d48b; }
+
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 24px 72px; }
+  header { border-bottom: 1px solid var(--border); padding-bottom: 18px; margin-bottom: 22px; }
+  h1 { margin: 0 0 8px; font-size: 26px; letter-spacing: -0.02em; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .lead { color: var(--muted); margin: 0; max-width: 78ch; }
+
+  /* Inline Badges (immediately after title/name, never far-right aligned) */
+  .badge {
+    display: inline-block; font: 700 10.5px/1 var(--mono); padding: 3px 7px; border-radius: 4px;
+    letter-spacing: 0.04em; vertical-align: middle; margin-left: 6px;
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+  .b-sub { background: rgba(244,114,182,0.16); color: #f9a8d4; border-color: rgba(244,114,182,0.38); }
+  .b-type { background: rgba(56,189,248,0.16); color: #7dd3fc; border-color: rgba(56,189,248,0.38); }
+  .b-int { background: rgba(148,163,184,0.16); color: #cbd5e1; border-color: rgba(148,163,184,0.32); }
+  .b-pure { background: rgba(52,211,153,0.16); color: #6ee7b7; border-color: rgba(52,211,153,0.36); }
+  .b-opt { background: rgba(245,158,11,0.16); color: #fcd34d; border-color: rgba(245,158,11,0.4); }
+
+  /* Keyword color pops */
+  .kw { font: 700 11px/1 var(--mono); padding: 2px 5px; border-radius: 3px; margin-right: 5px; }
+  .kw-file { background: rgba(96,165,250,0.16); color: var(--kw-file); }
+  .kw-struct { background: rgba(52,211,153,0.16); color: var(--kw-struct); }
+  .kw-field { background: rgba(251,191,36,0.16); color: var(--kw-field); }
+  .kw-func { background: rgba(192,132,252,0.16); color: var(--kw-func); }
+  .kw-method { background: rgba(56,189,248,0.16); color: var(--kw-method); }
+
+  /* Sticky filter + non-filtering highlight toolbar */
+  .toolbar {
+    position: sticky; top: 0; z-index: 20; background: rgba(12,15,23,0.94); backdrop-filter: blur(10px);
+    border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; margin-bottom: 20px;
+    display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center;
+  }
+  .toolbar label { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+  .toolbar input[type="search"] {
+    background: var(--panel); border: 1px solid var(--border); color: var(--text);
+    font: 500 12.5px var(--mono); padding: 5px 9px; border-radius: 6px; width: 200px;
+  }
+  .toolbar input[type="search"]:focus { outline: 1px solid var(--focus); border-color: var(--focus); }
+  .toolbar button {
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    font: 600 12px var(--sans); padding: 5px 10px; border-radius: 6px; cursor: pointer;
+  }
+  .toolbar button.active { border-color: var(--focus); color: #fcd34d; }
+
+  /* Nested Symbol Index */
+  .index-box {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px 20px; margin-bottom: 24px;
+  }
+  .index-box h2 { margin: 0 0 12px; font-size: 16px; }
+  .sym-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+  .sym-tree { list-style: none; margin: 0; padding: 0; font-family: var(--mono); font-size: 12.5px; }
+  .sym-tree ul { list-style: none; margin: 4px 0 6px 16px; padding-left: 10px; border-left: 1px solid var(--border); }
+  .sym-tree li { margin: 3px 0; }
+
+  /* Diagrams */
+  .diagram-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px 20px; margin-bottom: 20px; overflow-x: auto;
+  }
+  .diagram-card h2 { margin: 0 0 10px; font-size: 16px; }
+  .mermaid { display: flex; justify-content: center; }
+
+  /* Flat Scannable Detail Cards (no nested accordion maze) */
+  h2.section-title { font-size: 18px; margin: 28px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px 20px; margin-bottom: 14px; transition: border-color .15s, box-shadow .15s;
+  }
+  .card.hl { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus), 0 0 18px rgba(245,158,11,0.16); }
+  .card.hidden { display: none; }
+  .card h3 { margin: 0 0 8px; font-size: 15px; font-family: var(--mono); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .card p { margin: 6px 0; color: #d1dbf0; font-size: 13.5px; }
+  .card ul { margin: 6px 0 0 18px; padding: 0; font-size: 13.5px; color: #d1dbf0; }
+  .card li { margin: 4px 0; }
+
+  /* Interactive Query Simulator inside Design Doc */
+  .sim-box {
+    background: #090c14; border: 1px solid #303b59; border-radius: 8px; padding: 14px; margin-top: 10px;
+    font-family: var(--mono); font-size: 12.5px;
+  }
+  .sim-steps { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .sim-btn {
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    font: 600 12px var(--mono); padding: 5px 9px; border-radius: 6px; cursor: pointer;
+  }
+  .sim-btn.on { border-color: var(--focus); background: rgba(245,158,11,0.16); color: #fcd34d; }
+  .sim-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .chip { padding: 2px 8px; border-radius: 4px; font-size: 11.5px; font-weight: 700; }
+  .chip-at { background: rgba(56,189,248,0.18); color: #7dd3fc; }
+  .chip-hash { background: rgba(52,211,153,0.18); color: #6ee7b7; }
+  .chip-slash { background: rgba(245,158,11,0.18); color: #fcd34d; }
+  pre.sql {
+    margin: 0; padding: 10px 12px; background: #101522; border-radius: 6px; border: 1px solid #232d45;
+    color: #e2e8f0; overflow-x: auto; white-space: pre-wrap;
+  }
+
+  /* Matrix table */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; }
+  mark { background: rgba(245,158,11,0.34); color: #fff; padding: 0 2px; border-radius: 2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>
+      o-sqlite · OFAM SQLite3 DB Explorer
+      <span class="badge b-pure">ochazuke v1.49.0</span>
+      <span class="badge b-type">oden v1.1.0</span>
+      <span class="badge b-opt">optional webui</span>
+    </h1>
+    <p class="lead">
+      Pure-Go (<code>modernc.org/sqlite</code>, zero CGO) SQLite3 database explorer with an interactive prefix query builder
+      (<code>@&lt;TABLE&gt;</code>, <code>#&lt;TABLE.COLUMN&gt;</code>, <code>/&lt;keywords&gt;</code>), automatic SQL clause placement,
+      chained FK-aware multiselect wizards, full Vim motions &amp; ochazuke traits, and an optional embedded Web UI.
+    </p>
+  </header>
+
+  <div class="toolbar">
+    <label>Filter <input id="filterInput" type="search" placeholder="Filter cards..."></label>
+    <label>Highlight <input id="hlInput" type="search" placeholder="Highlight matches..."></label>
+    <button id="boundaryBtn" type="button">Cross-Subsystem Only</button>
+    <button id="resetBtn" type="button">Reset</button>
+  </div>
+
+  <!-- Nested Clickable Symbol Index -->
+  <section class="index-box">
+    <h2>Symbol Index</h2>
+    <div class="sym-grid">
+      <ul class="sym-tree">
+        <li><span class="kw kw-file">file</span><a href="#card-schema">subsystems/values/schema.go</a>
+          <ul>
+            <li><span class="kw kw-struct">struct</span><a href="#card-schema">DatabaseSchema</a>
+              <ul>
+                <li><span class="kw kw-field">field</span>Tables, Views, Indexes, ForeignKeys</li>
+                <li><span class="kw kw-method">method</span>ColumnsFor · SuggestedJoins</li>
+              </ul>
+            </li>
+          </ul>
+        </li>
+        <li><span class="kw kw-file">file</span><a href="#card-ast">subsystems/values/query_ast.go</a>
+          <ul>
+            <li><span class="kw kw-struct">struct</span><a href="#card-ast">QuerySpec</a>
+              <ul>
+                <li><span class="kw kw-field">field</span>From, Select, Joins, Where, GroupBy, Having, OrderBy, Limit</li>
+                <li><span class="kw kw-method">method</span>AddTables · AddSelectColumns · AddJoin · AddFilter · BuildSQL</li>
+              </ul>
+            </li>
+          </ul>
+        </li>
+      </ul>
+
+      <ul class="sym-tree">
+        <li><span class="kw kw-file">file</span><a href="#card-sqlite">subsystems/sqlite/introspect.go &amp; executor.go</a>
+          <ul>
+            <li><span class="kw kw-struct">struct</span><a href="#card-sqlite">Engine</a>
+              <ul>
+                <li><span class="kw kw-func">func</span>Open(path, readOnly)</li>
+                <li><span class="kw kw-method">method</span>Introspect · Execute · DistinctValues</li>
+              </ul>
+            </li>
+          </ul>
+        </li>
+        <li><span class="kw kw-file">file</span><a href="#card-builder">subsystems/builder/session.go &amp; wizard.go</a>
+          <ul>
+            <li><span class="kw kw-struct">struct</span><a href="#card-builder">Session</a>
+              <ul>
+                <li><span class="kw kw-method">method</span>Trigger(@|#|/) · ToggleOption · CommitStep · BackStep</li>
+              </ul>
+            </li>
+          </ul>
+        </li>
+      </ul>
+
+      <ul class="sym-tree">
+        <li><span class="kw kw-file">file</span><a href="#card-tui">subsystems/presentation/ + subsystems/app/</a>
+          <ul>
+            <li><span class="kw kw-func">func</span><a href="#card-tui">Project(state) -&gt; ui.ViewNode</a></li>
+            <li><span class="kw kw-struct">struct</span><a href="#card-tui">App (ochazuke v1.49.0 + oden CLI)</a></li>
+          </ul>
+        </li>
+        <li><span class="kw kw-file">file</span><a href="#card-web">subsystems/web/server.go &amp; spa/</a>
+          <ul>
+            <li><span class="kw kw-struct">struct</span><a href="#card-web">Server (opt-in HTTP + embedded SPA)</a>
+              <ul>
+                <li><span class="kw kw-method">method</span>Serve · /api/schema · /api/build · /api/query · /api/distinct</li>
+              </ul>
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Mermaid Architecture Diagrams -->
+  <section class="diagram-card">
+    <h2>1 · Subsystem Architecture (One Engine, Two Surfaces: TUI + Optional Web UI)</h2>
+    <div class="mermaid">
+flowchart LR
+    CLI["oden CLI + Flags<br/>o-sqlite db.sqlite [--web]"] --> APP["subsystems/app<br/>Bubble Tea v2 + Modal Keys"]
+    CLI --> WEB["subsystems/web (Optional)<br/>Local HTTP + Embedded SPA"]
+    APP --> BLD["subsystems/builder<br/>@/#// Prefix Parser + Chained Wizards"]
+    WEB --> BLD
+    APP --> PRES["subsystems/presentation<br/>Pure ViewNode Projector"]
+    PRES --> OCH["ochazuke v1.49.0<br/>Neon Workbench + Traits + Vim Motions"]
+    BLD --> VAL["subsystems/values<br/>DatabaseSchema + QuerySpec AST + SQL Compiler"]
+    BLD --> SQL["subsystems/sqlite<br/>modernc.org/sqlite (Read-Only Default)"]
+    APP --> SQL
+    WEB --> SQL
+    APP --> CAT["subsystems/catalog<br/>Embedded JSON Bindings, Settings, Themes"]
+    </div>
+  </section>
+
+  <section class="diagram-card">
+    <h2>2 · Chained Multiselect Flow for <code>@</code>, <code>#</code>, and <code>/</code></h2>
+    <div class="mermaid">
+sequenceDiagram
+    actor User
+    participant Builder as subsystems/builder
+    participant AST as values.QuerySpec
+    participant DB as subsystems/sqlite
+    User->>Builder: Type "@" (autocomplete multiselect)
+    Builder->>User: Rank tables/views (Space=multi, Enter=commit)
+    User->>Builder: Select [users, orders]
+    Builder->>AST: AddTables([users, orders])
+    AST-->>Builder: FROM users + auto LEFT JOIN orders ON orders.user_id = users.id
+    User->>Builder: Type "#" (autocomplete multiselect)
+    Builder->>User: Scoped columns of [users, orders]
+    User->>Builder: Select [users.email, orders.total]
+    Builder->>AST: AddSelectColumns([users.email, orders.total])
+    User->>Builder: Type "/join" or "/where"
+    Builder->>User: Step 1: Multiselect target table / columns
+    User->>Builder: Commit Step 1
+    Builder->>DB: DistinctValues / FK SuggestedJoins
+    Builder->>User: Step 2: Multiselect ON keys or Op + Values
+    User->>Builder: Commit Step 2
+    Builder->>AST: Auto-place clause in correct SQL slot
+    AST->>DB: Parameterized SQL Execute()
+    </div>
+  </section>
+
+  <!-- Interactive Walkthrough -->
+  <h2 class="section-title">Interactive Auto-Placement Preview</h2>
+  <article class="card" id="card-sim" data-boundary="false">
+    <h3>Live Clause Auto-Placement Walkthrough <span class="badge b-pure">PURE AST</span></h3>
+    <p>Click each step in order to see how <code>@</code>, <code>#</code>, and <code>/</code> tokens automatically land in their proper SQL clauses regardless of typing order:</p>
+    <div class="sim-box">
+      <div class="sim-steps" id="simSteps"></div>
+      <div class="sim-chips" id="simChips"></div>
+      <pre class="sql" id="simSql"></pre>
+    </div>
+  </article>
+
+  <!-- Flat Scannable Detail Cards -->
+  <h2 class="section-title">Subsystem Design Cards</h2>
+
+  <article class="card" id="card-schema" data-boundary="false">
+    <h3><span class="kw kw-struct">struct</span>DatabaseSchema <span class="badge b-pure">PURE VALUE OBJECT</span> <span class="badge b-int">INTERNAL</span></h3>
+    <p>Immutable snapshot of the opened SQLite database produced once (and refreshable via <code>g r</code>). Acts as an active tool rather than passive data.</p>
+    <ul>
+      <li><code>Table(name)</code> <span class="badge b-type">CROSS-TYPE</span> — O(1) schema lookup across tables and views.</li>
+      <li><code>ColumnsFor(tables []string)</code> <span class="badge b-type">CROSS-TYPE</span> — returns qualified <code>table.column</code> options scoped to active tables (or all tables if none picked yet).</li>
+      <li><code>SuggestedJoins(activeTables, targetTable)</code> <span class="badge b-type">CROSS-TYPE</span> — inspects <code>PRAGMA foreign_key_list</code> in both directions first, then heuristic <code>&lt;singular&gt;_id = id</code> pairs, so join wizards rank real relationships at row 0.</li>
+    </ul>
+  </article>
+
+  <article class="card" id="card-ast" data-boundary="false">
+    <h3><span class="kw kw-struct">struct</span>QuerySpec <span class="badge b-pure">PURE AST</span> <span class="badge b-int">INTERNAL</span></h3>
+    <p>Clause-structured SQL AST guaranteeing valid clause ordering (<code>SELECT -&gt; FROM -&gt; JOIN -&gt; WHERE -&gt; GROUP BY -&gt; HAVING -&gt; ORDER BY -&gt; LIMIT/OFFSET</code>) no matter what order the user invokes <code>@</code>, <code>#</code>, and <code>/</code>.</p>
+    <ul>
+      <li><code>AddTables(schema, tables)</code> — first table becomes <code>FROM</code>; additional tables auto-join via <code>SuggestedJoins</code>.</li>
+      <li><code>AddSelectColumns(schema, cols, agg)</code> — places columns in <code>SELECT</code> and automatically back-fills missing tables into <code>FROM</code>/<code>JOIN</code>.</li>
+      <li><code>AddJoin</code> / <code>AddFilter</code> / <code>AddGroupBy</code> / <code>AddOrderBy</code> — pure immutable builders with deduplication and clean <code>Chips()</code> / <code>RemoveChip(id)</code> support.</li>
+      <li><code>BuildSQL() (string, []any)</code> — compiles double-quote-escaped, fully parameterized SQLite3 SQL.</li>
+    </ul>
+  </article>
+
+  <article class="card" id="card-sqlite" data-boundary="true">
+    <h3><span class="kw kw-struct">struct</span>sqlite.Engine <span class="badge b-sub">CROSS-SUBSYSTEM</span> <span class="badge b-pure">ZERO CGO</span></h3>
+    <p>Pure-Go <code>modernc.org/sqlite</code> adapter opening databases read-only (<code>mode=ro</code>) by default so live production DBs (like Matomeru's store) are never locked or mutated.</p>
+    <ul>
+      <li><code>Introspect(ctx)</code> <span class="badge b-sub">CROSS-SUBSYSTEM</span> — reads <code>sqlite_master</code>, <code>PRAGMA table_info</code>, <code>foreign_key_list</code>, <code>index_list</code>, <code>index_info</code>, and row counts.</li>
+      <li><code>Execute(ctx, sql, args...)</code> <span class="badge b-sub">CROSS-SUBSYSTEM</span> — runs parameterized SQL with configurable row cap (<code>query.defaultLimit</code>, default 200), elapsed timing, and column type capture.</li>
+      <li><code>DistinctValues(ctx, table, col, prefix, limit)</code> <span class="badge b-sub">CROSS-SUBSYSTEM</span> — feeds live value multiselect/autocomplete for <code>/where</code> and <code>IN</code> filters.</li>
+    </ul>
+  </article>
+
+  <article class="card" id="card-builder" data-boundary="true">
+    <h3><span class="kw kw-struct">struct</span>builder.Session <span class="badge b-sub">CROSS-SUBSYSTEM</span></h3>
+    <p>Drives the interactive prefix workflow shared identically by the TUI and the optional Web UI:</p>
+    <ul>
+      <li><strong><code>@&lt;TABLE&gt;</code>:</strong> Autocomplete multiselect of tables &amp; views; commits to <code>FROM</code> + auto-JOINs.</li>
+      <li><strong><code>#&lt;TABLE.COLUMN&gt;</code>:</strong> Autocomplete multiselect of columns scoped to active tables; auto-places into <code>SELECT</code> (or active clause wizard).</li>
+      <li><strong><code>/&lt;keyword&gt;</code>:</strong> Autocomplete keyword picker launching chained follow-up multiselect wizards:
+        <ul>
+          <li><code>/join</code>, <code>/left join</code>, <code>/inner join</code>, <code>/cross join</code> -&gt; Step 1: Table multiselect (FK-connected ranked first) -&gt; Step 2: ON-condition multiselect (auto-suggested FK pairs + custom <code>left.col = right.col</code>).</li>
+          <li><code>/where</code>, <code>/and</code>, <code>/or</code>, <code>/having</code> -&gt; Step 1: Column multiselect -&gt; Step 2: Operator picker -&gt; Step 3: Value input / distinct-value multiselect (for <code>IN</code>).</li>
+          <li><code>/group by</code> -&gt; Column multiselect.</li>
+          <li><code>/order by</code> -&gt; Column multiselect -&gt; <code>ASC</code> / <code>DESC</code> toggle.</li>
+          <li><code>/count</code>, <code>/sum</code>, <code>/avg</code>, <code>/min</code>, <code>/max</code> -&gt; Column multiselect -&gt; Aggregate in <code>SELECT</code>.</li>
+          <li><code>/limit</code>, <code>/offset</code>, <code>/distinct</code>, <code>/clear</code> -&gt; Inline numeric or instant toggle.</li>
+        </ul>
+      </li>
+    </ul>
+  </article>
+
+  <article class="card" id="card-tui" data-boundary="true">
+    <h3><span class="kw kw-struct">struct</span>app.App + presentation <span class="badge b-sub">CROSS-SUBSYSTEM</span> <span class="badge b-pure">ochazuke v1.49.0</span></h3>
+    <p>Full OFAM TUI + <code>oden</code> CLI built on <code>ochazuke v1.49.0</code> (Neon Workbench panel focus/dim chrome, zero hardcoded colors, every collection declaring <code>TraitNav</code>, <code>TraitScroll</code>, <code>TraitFilter</code>, <code>TraitSelect</code>).</p>
+    <ul>
+      <li><strong>Layout:</strong> Left <code>KindTree</code> Schema Explorer (Tables -&gt; Columns with PK/FK/type badges, Views, Indexes) · Top-Right Interactive Query Bar + Clause Chips + Live SQL Preview · Bottom-Right <code>KindTable</code> Results Grid.</li>
+      <li><strong>Modal Overlays (Single Reusable <code>KindOverlay</code>):</strong> Multiselect autocomplete wizard (<code>Space</code> toggle, <code>Enter</code> commit, <code>Esc</code> back/close, jump hints), Row Detail Inspector (<code>Enter</code>/<code>g i</code>), Help (<code>?</code>), Command Palette (<code>:</code>), Theme Picker (<code>g C</code>).</li>
+      <li><strong>Vim Motions &amp; Global Aliases:</strong> <code>j/k/h/l</code> + arrows, <code>gg/G</code>, <code>ctrl+d/u</code>, <code>ctrl+f/b</code> + <code>pgdn/pgup</code>, <code>tab/shift+tab</code>, <code>/</code> filter, <code>n/N</code> match, <code>y</code> yank row/SQL, <code>e</code> export CSV/JSON/MD, <code>g w</code> open optional Web UI.</li>
+      <li><strong>CLI Parity (<code>oden</code>):</strong> <code>o-sqlite &lt;db&gt;</code>, <code>o-sqlite --web &lt;db&gt;</code>, <code>o-sqlite web &lt;db&gt;</code>, <code>o-sqlite tables &lt;db&gt;</code>, <code>o-sqlite schema &lt;db&gt; [table]</code>, <code>o-sqlite query &lt;db&gt; "&lt;sql&gt;" [--json|--csv|--md]</code>, <code>o-sqlite binding list|check</code>.</li>
+    </ul>
+  </article>
+
+  <article class="card" id="card-web" data-boundary="true">
+    <h3><span class="kw kw-struct">struct</span>web.Server <span class="badge b-opt">OPTIONAL / OPT-IN</span> <span class="badge b-sub">CROSS-SUBSYSTEM</span></h3>
+    <p>Zero background port opened unless explicitly requested (<code>o-sqlite --web &lt;db&gt;</code>, <code>o-sqlite web &lt;db&gt;</code>, <code>g w</code> in TUI, or setting <code>web.enabled: true</code>). Binds strictly to <code>127.0.0.1</code> with an embedded single-page Obsidian/Neon Workbench app.</p>
+    <ul>
+      <li><code>GET /api/schema</code> — returns <code>DatabaseSchema</code> JSON (tables, columns, FKs, indexes, row counts).</li>
+      <li><code>POST /api/build</code> — runs <code>QuerySpec</code> auto-placement &amp; returns compiled SQL + clause chips.</li>
+      <li><code>POST /api/query</code> — executes compiled or raw SQL through <code>sqlite.Engine</code> and returns paginated rows + elapsed ms.</li>
+      <li><code>GET /api/distinct?table=T&amp;col=C&amp;q=...</code> — live distinct-value autocomplete for <code>/where</code> &amp; <code>IN</code> filters.</li>
+      <li><code>GET /api/suggest/joins?tables=...&amp;target=...</code> — returns FK-ranked join hints for the chained <code>/join</code> wizard.</li>
+    </ul>
+  </article>
+
+  <!-- Boundary Crossings Matrix -->
+  <h2 class="section-title">Boundary Crossings Matrix</h2>
+  <article class="card" data-boundary="true">
+    <table>
+      <thead>
+        <tr><th>Caller</th><th>Callee</th><th>Boundary</th><th>Contract</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>subsystems/builder</code></td><td><code>subsystems/values</code></td><td><span class="badge b-type">CROSS-TYPE</span></td><td>Pure immutable <code>QuerySpec</code> + <code>DatabaseSchema</code> methods</td></tr>
+        <tr><td><code>subsystems/builder</code></td><td><code>subsystems/sqlite</code></td><td><span class="badge b-sub">CROSS-SUBSYSTEM</span></td><td><code>DistinctValues</code> interface for live filter autocomplete</td></tr>
+        <tr><td><code>subsystems/presentation</code></td><td><code>ochazuke/ui</code></td><td><span class="badge b-sub">CROSS-SUBSYSTEM</span></td><td>Pure <code>ViewNode</code> tree + traits (zero SQLite I/O)</td></tr>
+        <tr><td><code>subsystems/app</code></td><td><code>subsystems/catalog</code></td><td><span class="badge b-sub">CROSS-SUBSYSTEM</span></td><td>Embedded JSON bindings, settings, themes, verbs</td></tr>
+        <tr><td><code>subsystems/web</code></td><td><code>subsystems/sqlite</code> + <code>values</code></td><td><span class="badge b-sub">CROSS-SUBSYSTEM</span></td><td>Shared JSON API over identical AST &amp; query engine</td></tr>
+      </tbody>
+    </table>
+  </article>
+</div>
+
+<script>
+mermaid.initialize({ startOnLoad: true, theme: "dark", themeVariables: { primaryColor: "#1a2133", primaryBorderColor: "#38bdf8", lineColor: "#64748b", textColor: "#e6ecf8" } });
+
+const SIM = [
+  {
+    label: "1. @users",
+    chips: [["at", "@ users"]],
+    sql: 'SELECT *\nFROM "users"\nLIMIT 200;'
+  },
+  {
+    label: "2. /join -> @orders -> ON",
+    chips: [["at", "@ users"], ["slash", "/ LEFT JOIN orders ON orders.user_id = users.id"]],
+    sql: 'SELECT *\nFROM "users"\nLEFT JOIN "orders" ON "orders"."user_id" = "users"."id"\nLIMIT 200;'
+  },
+  {
+    label: "3. #users.email, #orders.total",
+    chips: [["at", "@ users"], ["slash", "/ LEFT JOIN orders ON ..."], ["hash", "# users.email"], ["hash", "# orders.total"]],
+    sql: 'SELECT "users"."email", "orders"."total"\nFROM "users"\nLEFT JOIN "orders" ON "orders"."user_id" = "users"."id"\nLIMIT 200;'
+  },
+  {
+    label: "4. /where -> #orders.status IN [paid, shipped]",
+    chips: [["at", "@ users"], ["slash", "/ LEFT JOIN orders"], ["hash", "# users.email"], ["hash", "# orders.total"], ["slash", "/ WHERE orders.status IN (?, ?)"]],
+    sql: 'SELECT "users"."email", "orders"."total"\nFROM "users"\nLEFT JOIN "orders" ON "orders"."user_id" = "users"."id"\nWHERE "orders"."status" IN (?, ?)\n-- params: ["paid", "shipped"]\nLIMIT 200;'
+  },
+  {
+    label: "5. /order by -> #orders.total DESC",
+    chips: [["at", "@ users"], ["slash", "/ LEFT JOIN orders"], ["hash", "# users.email"], ["hash", "# orders.total"], ["slash", "/ WHERE orders.status IN (...)"], ["slash", "/ ORDER BY orders.total DESC"]],
+    sql: 'SELECT "users"."email", "orders"."total"\nFROM "users"\nLEFT JOIN "orders" ON "orders"."user_id" = "users"."id"\nWHERE "orders"."status" IN (?, ?)\nORDER BY "orders"."total" DESC\n-- params: ["paid", "shipped"]\nLIMIT 200;'
+  }
+];
+
+let simIdx = 0;
+function renderSim() {
+  document.getElementById("simSteps").innerHTML = SIM.map((s, i) =>
+    `<button class="sim-btn ${i===simIdx?"on":""}" data-sim="${i}">${s.label}</button>`
+  ).join("");
+  document.getElementById("simChips").innerHTML = SIM[simIdx].chips.map(([t, txt]) =>
+    `<span class="chip chip-${t}">${txt}</span>`
+  ).join("");
+  document.getElementById("simSql").textContent = SIM[simIdx].sql;
+}
+document.getElementById("simSteps").addEventListener("click", e => {
+  const b = e.target.closest("[data-sim]");
+  if (!b) return;
+  simIdx = Number(b.dataset.sim);
+  renderSim();
+});
+renderSim();
+
+// Filter & non-filtering highlight
+const cards = [...document.querySelectorAll(".card")];
+const filterEl = document.getElementById("filterInput");
+const hlEl = document.getElementById("hlInput");
+const boundaryBtn = document.getElementById("boundaryBtn");
+let boundaryOnly = false;
+
+function updateView() {
+  const fq = filterEl.value.trim().toLowerCase();
+  const hq = hlEl.value.trim().toLowerCase();
+  cards.forEach(c => {
+    const txt = c.textContent.toLowerCase();
+    const okF = !fq || txt.includes(fq);
+    const okB = !boundaryOnly || c.dataset.boundary === "true";
+    c.classList.toggle("hidden", !(okF && okB));
+    c.classList.toggle("hl", !!hq && txt.includes(hq));
+  });
+}
+filterEl.addEventListener("input", updateView);
+hlEl.addEventListener("input", updateView);
+boundaryBtn.addEventListener("click", () => {
+  boundaryOnly = !boundaryOnly;
+  boundaryBtn.classList.toggle("active", boundaryOnly);
+  updateView();
+});
+document.getElementById("resetBtn").addEventListener("click", () => {
+  filterEl.value = ""; hlEl.value = ""; boundaryOnly = false;
+  boundaryBtn.classList.remove("active");
+  updateView();
+});
+</script>
+</body>
+</html>

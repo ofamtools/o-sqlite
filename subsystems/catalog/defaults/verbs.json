@@ -1,0 +1,91 @@
+[
+  {
+    "id": "schema.refresh",
+    "description": "Refresh the database schema and row counts",
+    "tags": ["schema", "user"]
+  },
+  {
+    "id": "query.trigger",
+    "description": "Start a query builder step",
+    "params": [
+      {"name": "prefix", "type": "string", "required": true, "enum": ["@", "#", "/"], "description": "Tables, columns, or SQL keywords"}
+    ],
+    "tags": ["query", "user"]
+  },
+  {
+    "id": "query.run",
+    "description": "Run the current SQL query",
+    "tags": ["query", "user"]
+  },
+  {
+    "id": "query.yank",
+    "description": "Yank the current SQL",
+    "tags": ["query", "user"]
+  },
+  {
+    "id": "query.clear",
+    "description": "Clear the query builder",
+    "tags": ["query", "user"]
+  },
+  {
+    "id": "query.chip.remove",
+    "description": "Remove a clause chip from the query",
+    "params": [
+      {"name": "id", "type": "string", "required": true, "description": "Clause chip ID"}
+    ],
+    "tags": ["query", "user"]
+  },
+  {
+    "id": "filter.start",
+    "description": "Edit the focused collection's filter",
+    "tags": ["filter", "user"]
+  },
+  {
+    "id": "filter.accept",
+    "description": "Keep the current filter and leave filter input",
+    "tags": ["filter", "user"]
+  },
+  {
+    "id": "filter.cancel",
+    "description": "Restore the previous filter and leave filter input",
+    "tags": ["filter", "user"]
+  },
+  {
+    "id": "filter.clear",
+    "description": "Clear the focused collection's filter",
+    "tags": ["filter", "user"]
+  },
+  {
+    "id": "wizard.toggle",
+    "description": "Toggle the focused wizard option",
+    "tags": ["wizard", "user"]
+  },
+  {
+    "id": "wizard.commit",
+    "description": "Commit the wizard step",
+    "tags": ["wizard", "user"]
+  },
+  {
+    "id": "wizard.back",
+    "description": "Go back one wizard step or close the wizard",
+    "tags": ["wizard", "user"]
+  },
+  {
+    "id": "result.yank",
+    "description": "Yank the focused result row",
+    "tags": ["results", "user"]
+  },
+  {
+    "id": "result.export",
+    "description": "Export the query results",
+    "params": [
+      {"name": "format", "type": "string", "required": true, "enum": ["csv", "json", "md"], "description": "Output format"}
+    ],
+    "tags": ["results", "user"]
+  },
+  {
+    "id": "web.open",
+    "description": "Open the local web workbench",
+    "tags": ["web", "user"]
+  }
+]
