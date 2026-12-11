@@ -159,7 +159,10 @@ func projectPage(node ui.ViewNode, state ViewState) ui.ViewNode {
 	node.Traits = slices.Clone(node.Traits)
 	source, _ := node.Props["source"].(string)
 	if project := sources[source]; project != nil {
-		return project(node, state)
+		node = project(node, state)
+	}
+	if ui.IsCollectionKind(node.Kind) {
+		addTraits(&node, collectionTraits()...)
 	}
 	return node
 }
@@ -232,6 +235,14 @@ func textNode(text, tone string) ui.ViewNode {
 
 func collectionTraits() []string {
 	return []string{traits.TraitNav, traits.TraitScroll, traits.TraitFilter, traits.TraitSelect}
+}
+
+func addTraits(node *ui.ViewNode, required ...string) {
+	for _, trait := range required {
+		if !slices.Contains(node.Traits, trait) {
+			node.Traits = append(node.Traits, trait)
+		}
+	}
 }
 
 func collectionFacts(cursor, count int, query string) map[string]any {

@@ -36,8 +36,10 @@ func projectSchema(node ui.ViewNode, state ViewState) ui.ViewNode {
 	tree, items := schemaTree(state)
 	cursor := boundedCursor(state.SchemaCursor, len(items))
 	node.Scope = SchemaID
-	node.Traits = append(collectionTraits(), traits.TraitFold)
-	node.Filter = &ui.FilterSpec{Prefix: "schema"}
+	addTraits(&node, traits.TraitFold)
+	if node.Filter == nil {
+		node.Filter = &ui.FilterSpec{Prefix: "schema"}
+	}
 	node.Props["nodes"] = tree
 	node.Props["selected"] = cursor
 	node.Props["scrollKey"] = state.Schema.Path + " " + state.SchemaFilter

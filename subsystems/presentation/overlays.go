@@ -84,7 +84,9 @@ func projectWizard(modal ui.ViewNode, state ViewState, step values.WizardStep) (
 	}
 	if len(state.Builder.Trail) != 0 {
 		trail := string(state.Builder.ActivePrefix) + " " + strings.Join(state.Builder.Trail, " › ")
-		modal.Children = append(modal.Children, textNode(trail, "accent"))
+		crumbs := textNode(trail, "accent")
+		crumbs.Box.MaxH = 2
+		modal.Children = append(modal.Children, crumbs)
 	}
 	placeholder := "Type to filter"
 	if step.AllowFreeText {
@@ -106,16 +108,17 @@ func projectWizard(modal ui.ViewNode, state ViewState, step values.WizardStep) (
 	if state.WizardEditing || (step.AllowFreeText && len(step.Options) == 0) {
 		focus = inputNode.ID
 	}
-	hints := []string{"↑/↓ Move"}
-	if !state.WizardEditing {
-		hints = append(hints, "/ Filter")
-	}
+	hints := []string{"Enter Commit"}
 	if step.MultiSelect {
 		key := "Space"
 		if step.AllowFreeText {
 			key = "Tab"
 		}
 		hints = append(hints, key+" Toggle")
+	}
+	hints = append(hints, "Esc Back", "↑/↓ Move")
+	if !state.WizardEditing {
+		hints = append(hints, "/ Filter")
 	}
 	if jumpKeys := min(9, len(step.Options)); hintKeys && jumpKeys != 0 {
 		keys := "1"
@@ -124,7 +127,6 @@ func projectWizard(modal ui.ViewNode, state ViewState, step values.WizardStep) (
 		}
 		hints = append(hints, keys+" Jump")
 	}
-	hints = append(hints, "Enter Commit", "Esc Back")
 	note := step.Prompt
 	if len(step.Options) != 0 {
 		option := step.Options[boundedCursor(step.Cursor, len(step.Options))]
@@ -134,10 +136,12 @@ func projectWizard(modal ui.ViewNode, state ViewState, step values.WizardStep) (
 	}
 	if note != "" {
 		context := textNode(note, "muted")
-		context.Box.MaxH = 2
+		context.Box.MaxH = 1
 		modal.Children = append(modal.Children, context)
 	}
-	modal.Children = append(modal.Children, textNode(strings.Join(hints, "   "), "key"))
+	keys := textNode(strings.Join(hints, "   "), "key")
+	keys.Box.MaxH = 2
+	modal.Children = append(modal.Children, keys)
 	return modal, focus
 }
 
@@ -192,7 +196,7 @@ func optionsTable(id string, items []values.OptionItem, cursor int, multi, hintK
 	}
 	return ui.ViewNode{
 		ID: id, Kind: ui.KindTable, Focusable: true, Traits: collectionTraits(),
-		Box:   layout.Constraints{Flex: 1, MinH: 1},
+		Box:   layout.Constraints{Flex: 1, MinH: 3},
 		Props: map[string]any{"columns": columns, "rows": rows, "selected": boundedCursor(cursor, len(rows))},
 	}
 }

@@ -92,15 +92,16 @@ func projectResults(node ui.ViewNode, state ViewState) ui.ViewNode {
 	}
 	cursor := boundedCursor(state.ResultCursor, len(rows))
 	node.Scope = ResultsID
-	node.Traits = collectionTraits()
-	node.Filter = &ui.FilterSpec{Prefix: "results"}
+	if node.Filter == nil {
+		node.Filter = &ui.FilterSpec{Prefix: "results"}
+	}
 	node.Facts = collectionFacts(cursor, len(rows), state.ResultFilter)
 	node.Facts["atLeft"] = offset == 0
 	node.Facts["atRight"] = offset >= len(result.Columns)-1
-	node.Props = map[string]any{
-		"columns": columns, "rows": rows, "selected": cursor,
-		"scrollKey":    result.SQL + "\n" + state.ResultFilter,
-		"columnOffset": offset,
-	}
+	node.Props["columns"] = columns
+	node.Props["rows"] = rows
+	node.Props["selected"] = cursor
+	node.Props["scrollKey"] = result.SQL + "\n" + state.ResultFilter
+	node.Props["columnOffset"] = offset
 	return node
 }

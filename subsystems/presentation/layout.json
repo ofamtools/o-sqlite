@@ -36,10 +36,10 @@
                 "scope": "query",
                 "facts": {"focusRegion": true},
                 "border": true,
-                "box": {"flex": 2},
+                "box": {"flex": 2, "minH": 5},
                 "children": [
-                  {"id": "query", "kind": "scroll", "props": {"source": "query-chips"}, "focusable": true, "box": {"flex": 2}},
-                  {"id": "sql-preview", "kind": "scroll", "props": {"source": "sql-preview"}, "box": {"flex": 3}},
+                  {"id": "query", "kind": "scroll", "props": {"source": "query-chips"}, "focusable": true, "box": {"flex": 2, "minH": 1}},
+                  {"id": "sql-preview", "kind": "scroll", "props": {"source": "sql-preview"}, "box": {"flex": 3, "minH": 1}},
                   {"id": "query-input", "kind": "text", "props": {"source": "query-hint"}, "tone": "muted", "box": {"fixedH": 1}}
                 ]
               },
@@ -60,7 +60,7 @@
           }
         ]
       },
-      {"id": "hints", "kind": "text", "props": {"source": "hints"}, "tone": "muted"}
+      {"id": "hints", "kind": "text", "props": {"source": "hints"}, "tone": "muted", "box": {"maxH": 2}}
     ]
   },
   "modal": {

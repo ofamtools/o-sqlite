@@ -23,8 +23,10 @@ func projectChips(node ui.ViewNode, state ViewState) ui.ViewNode {
 	items := ChipItems(state)
 	cursor := boundedCursor(state.ChipCursor, len(items))
 	node.Scope = QueryID
-	node.Traits = collectionTraits()
-	node.Filter = &ui.FilterSpec{Prefix: "query chips"}
+	addTraits(&node, collectionTraits()...)
+	if node.Filter == nil {
+		node.Filter = &ui.FilterSpec{Prefix: "query chips"}
+	}
 	node.Facts = collectionFacts(cursor, len(items), state.QueryFilter)
 	node.Focusable = len(items) == 0
 	for i, chip := range items {
@@ -53,7 +55,7 @@ func projectChips(node ui.ViewNode, state ViewState) ui.ViewNode {
 }
 
 func projectSQL(node ui.ViewNode, state ViewState) ui.ViewNode {
-	node.Traits = []string{traits.TraitScroll}
+	addTraits(&node, traits.TraitScroll)
 	preview, tone := state.Builder.PreviewSQL, "info"
 	if preview == "" {
 		preview, tone = "SQL preview appears here", "muted"
