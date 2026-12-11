@@ -1,0 +1,74 @@
+{
+  "page": {
+    "id": "workbench",
+    "kind": "vstack",
+    "children": [
+      {"id": "status", "kind": "text", "props": {"source": "status"}},
+      {
+        "id": "workspace",
+        "kind": "split",
+        "ratio": 0.27,
+        "gap": 1,
+        "box": {"flex": 1},
+        "children": [
+          {
+            "id": "schema-panel",
+            "props": {"source": "schema-panel"},
+            "kind": "panel",
+            "title": "Schema",
+            "scope": "schema",
+            "facts": {"focusRegion": true},
+            "border": true,
+            "children": [
+              {"id": "schema", "kind": "tree", "focusable": true, "box": {"flex": 1},
+                "props": {"source": "schema-tree", "guideStyle": "bar", "gapTopLevel": true, "wrap": true}}
+            ]
+          },
+          {
+            "kind": "vstack",
+            "gap": 1,
+            "children": [
+              {
+                "id": "query-panel",
+                "props": {"source": "query-panel"},
+                "kind": "panel",
+                "title": "Query · @table #col /keyword",
+                "scope": "query",
+                "facts": {"focusRegion": true},
+                "border": true,
+                "box": {"flex": 2},
+                "children": [
+                  {"id": "query", "kind": "scroll", "props": {"source": "query-chips"}, "focusable": true, "box": {"flex": 2}},
+                  {"id": "sql-preview", "kind": "scroll", "props": {"source": "sql-preview"}, "box": {"flex": 3}},
+                  {"id": "query-input", "kind": "text", "props": {"source": "query-hint"}, "tone": "muted", "box": {"fixedH": 1}}
+                ]
+              },
+              {
+                "id": "results-panel",
+                "props": {"source": "results-panel"},
+                "kind": "panel",
+                "title": "Results",
+                "scope": "results",
+                "facts": {"focusRegion": true},
+                "border": true,
+                "box": {"flex": 3},
+                "children": [
+                  {"id": "results", "kind": "table", "props": {"source": "results-table"}, "focusable": true, "box": {"flex": 1}}
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {"id": "hints", "kind": "text", "props": {"source": "hints"}, "tone": "muted"}
+    ]
+  },
+  "modal": {
+    "kind": "overlay",
+    "border": true,
+    "facts": {"trapFocus": true},
+    "props": {"placement": "center"}
+  },
+  "fixedModal": {"widthPct": 70, "heightPct": 70},
+  "hints": ["j/k Move", "@ Table", "# Column", "/ Keyword", "Enter Run/inspect", "g w Web UI", "g C Theme", "? Help"]
+}
