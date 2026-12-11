@@ -2,7 +2,6 @@ package web
 
 import (
 	"bytes"
-	"encoding/csv"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"ofam.dev/o-sqlite/subsystems/formats"
 	"ofam.dev/o-sqlite/subsystems/values"
 )
 
@@ -225,55 +225,9 @@ func (s *Server) export(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var output bytes.Buffer
-	switch format {
-	case "json":
-		// Keep the column vector and row arrays so duplicate column names survive.
-		encoder := json.NewEncoder(&output)
-		encoder.SetIndent("", "  ")
-		if err := encoder.Encode(result); err != nil {
-			fail(w, http.StatusInternalServerError, err)
-			return
-		}
-	case "csv":
-		writer := csv.NewWriter(&output)
-		_ = writer.Write(result.Columns)
-		for _, row := range result.Rows {
-			cells := make([]string, len(row))
-			for i, value := range row {
-				cells[i] = values.CellText(value)
-			}
-			_ = writer.Write(cells)
-		}
-		writer.Flush()
-		if err := writer.Error(); err != nil {
-			fail(w, http.StatusInternalServerError, err)
-			return
-		}
-	case "markdown":
-		escape := strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", "\\", "&#92;", "|", "&#124;", "\r\n", "<br>", "\n", "<br>", "\r", "<br>")
-		writeRow := func(cells []string) {
-			output.WriteString("| ")
-			for i, cell := range cells {
-				if i > 0 {
-					output.WriteString(" | ")
-				}
-				output.WriteString(escape.Replace(cell))
-			}
-			output.WriteString(" |\n")
-		}
-		writeRow(result.Columns)
-		separators := make([]string, len(result.Columns))
-		for i := range separators {
-			separators[i] = "---"
-		}
-		writeRow(separators)
-		for _, row := range result.Rows {
-			cells := make([]string, len(row))
-			for i, value := range row {
-				cells[i] = values.CellText(value)
-			}
-			writeRow(cells)
-		}
+	if err := formats.WriteResult(&output, format, result); err != nil {
+		fail(w, http.StatusInternalServerError, err)
+		return
 	}
 	w.Header().Set("Content-Type", contentType+"; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="query.`+format+`"`)
