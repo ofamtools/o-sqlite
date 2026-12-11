@@ -3,11 +3,15 @@
   "query.autoRun": true,
   "query.readOnly": true,
   "ui.style": "workbench",
+  "ui.styles": {"workbench": {"panelChrome": true}, "plain": {"panelChrome": false}},
   "ui.dimUnfocused": true,
   "theme": "default",
   "focus.color": "theme",
   "web.enabled": false,
   "web.port": 0,
   "picker.hintKeys": true,
+  "modal.fixedSize": true,
+  "ui.hints": true,
+  "ui.footerKeys": ["@", "#", "/", "enter", "g w", "g C", "?"],
   "keys.aliases": true
 }

@@ -1,91 +1,34 @@
 [
-  {
-    "id": "schema.refresh",
-    "description": "Refresh the database schema and row counts",
-    "tags": ["schema", "user"]
-  },
-  {
-    "id": "query.trigger",
-    "description": "Start a query builder step",
-    "params": [
-      {"name": "prefix", "type": "string", "required": true, "enum": ["@", "#", "/"], "description": "Tables, columns, or SQL keywords"}
-    ],
-    "tags": ["query", "user"]
-  },
-  {
-    "id": "query.run",
-    "description": "Run the current SQL query",
-    "tags": ["query", "user"]
-  },
-  {
-    "id": "query.yank",
-    "description": "Yank the current SQL",
-    "tags": ["query", "user"]
-  },
-  {
-    "id": "query.clear",
-    "description": "Clear the query builder",
-    "tags": ["query", "user"]
-  },
-  {
-    "id": "query.chip.remove",
-    "description": "Remove a clause chip from the query",
-    "params": [
-      {"name": "id", "type": "string", "required": true, "description": "Clause chip ID"}
-    ],
-    "tags": ["query", "user"]
-  },
-  {
-    "id": "filter.start",
-    "description": "Edit the focused collection's filter",
-    "tags": ["filter", "user"]
-  },
-  {
-    "id": "filter.accept",
-    "description": "Keep the current filter and leave filter input",
-    "tags": ["filter", "user"]
-  },
-  {
-    "id": "filter.cancel",
-    "description": "Restore the previous filter and leave filter input",
-    "tags": ["filter", "user"]
-  },
-  {
-    "id": "filter.clear",
-    "description": "Clear the focused collection's filter",
-    "tags": ["filter", "user"]
-  },
-  {
-    "id": "wizard.toggle",
-    "description": "Toggle the focused wizard option",
-    "tags": ["wizard", "user"]
-  },
-  {
-    "id": "wizard.commit",
-    "description": "Commit the wizard step",
-    "tags": ["wizard", "user"]
-  },
-  {
-    "id": "wizard.back",
-    "description": "Go back one wizard step or close the wizard",
-    "tags": ["wizard", "user"]
-  },
-  {
-    "id": "result.yank",
-    "description": "Yank the focused result row",
-    "tags": ["results", "user"]
-  },
-  {
-    "id": "result.export",
-    "description": "Export the query results",
-    "params": [
-      {"name": "format", "type": "string", "required": true, "enum": ["csv", "json", "md"], "description": "Output format"}
-    ],
-    "tags": ["results", "user"]
-  },
-  {
-    "id": "web.open",
-    "description": "Open the local web workbench",
-    "tags": ["web", "user"]
-  }
+  {"id": "schema.refresh", "description": "Refresh the database schema and row counts", "tags": ["schema", "user"]},
+  {"id": "query.trigger", "description": "Start a query builder step", "params": [{"name": "prefix", "type": "string", "required": true, "enum": ["@", "#", "/"], "description": "Tables, columns, or SQL keywords"}], "tags": ["query", "user"]},
+  {"id": "query.run", "description": "Run the current SQL query", "tags": ["query", "user"]},
+  {"id": "query.yank", "description": "Yank the current SQL", "tags": ["query", "user"]},
+  {"id": "query.clear", "description": "Clear the query builder", "tags": ["query", "user"]},
+  {"id": "query.chip.remove", "description": "Remove a clause chip from the query", "params": [{"name": "id", "type": "string", "required": false, "description": "Clause chip ID"}], "tags": ["query", "user"]},
+  {"id": "filter.start", "description": "Edit the focused collection's filter", "tags": ["filter", "user"]},
+  {"id": "filter.accept", "description": "Keep the current filter and leave filter input", "tags": ["filter", "user"]},
+  {"id": "filter.cancel", "description": "Restore the previous filter and leave filter input", "tags": ["filter", "user"]},
+  {"id": "filter.clear", "description": "Clear the focused collection's filter", "tags": ["filter", "user"]},
+  {"id": "wizard.toggle", "description": "Toggle the focused wizard option", "tags": ["wizard", "user"]},
+  {"id": "wizard.commit", "description": "Commit the wizard step", "tags": ["wizard", "user"]},
+  {"id": "wizard.back", "description": "Go back one wizard step or close the wizard", "tags": ["wizard", "user"]},
+  {"id": "result.yank", "description": "Yank the focused result row", "tags": ["results", "user"]},
+  {"id": "result.export", "description": "Export the query results", "params": [{"name": "format", "type": "string", "required": true, "enum": ["csv", "json", "md"], "description": "Output format"}, {"name": "path", "type": "path", "description": "File path, or - for standard output"}], "tags": ["results", "user"]},
+  {"id": "web.open", "description": "Toggle the local web workbench", "tags": ["web", "user"]},
+  {"id": "schema.add", "description": "Add the focused schema entry to the query", "tags": ["schema"]},
+  {"id": "schema.fold", "description": "Fold, unfold, or move from the focused schema branch", "tags": ["schema"], "params": [{"name": "direction", "type": "string", "required": true}]},
+  {"id": "query.chip.move", "description": "Move the query chip selection", "tags": ["query"], "params": [{"name": "direction", "type": "string", "required": true}]},
+  {"id": "query.undo", "description": "Undo the last query edit", "tags": ["query"]},
+  {"id": "query.redo", "description": "Redo the last query edit", "tags": ["query"]},
+  {"id": "query.raw", "description": "Use the supplied raw SQL", "tags": ["query"], "params": [{"name": "text", "type": "string", "required": true}]},
+  {"id": "result.column", "description": "Move the result column viewport", "tags": ["result"], "params": [{"name": "direction", "type": "string", "required": true}]},
+  {"id": "wizard.filter", "description": "Start entering a wizard filter", "tags": ["wizard"]},
+  {"id": "wizard.jump", "description": "Select a wizard option by its displayed number", "tags": ["wizard"], "params": [{"name": "index", "type": "string", "required": true}]},
+  {"id": "overlay.open", "description": "Open a catalog overlay", "tags": ["overlay"], "params": [{"name": "id", "type": "string", "required": true}]},
+  {"id": "overlay.close", "description": "Close the overlay", "tags": ["overlay"]},
+  {"id": "overlay.commit", "description": "Apply the overlay selection or input", "tags": ["overlay"]},
+  {"id": "overlay.filter", "description": "Start entering an overlay filter", "tags": ["overlay"]},
+  {"id": "theme.set", "description": "Activate a theme", "tags": ["theme"], "params": [{"name": "id", "type": "string", "required": true}]},
+  {"id": "input.newline", "description": "Insert a line break", "tags": ["input"]},
+  {"id": "web.start", "description": "Start the local web workbench", "tags": ["web"]}
 ]

@@ -1,0 +1,13 @@
+[
+  {"id":"row-detail","title":"Row details","mode":"overlay","source":"result-row","hint":"j / k move · Ctrl+e / Ctrl+y scroll · Esc close"},
+  {"id":"raw-sql","title":"Raw SQL","mode":"edit","source":"sql","placeholder":"SELECT …","hint":"Enter apply · Shift+Enter newline · Esc cancel","multiline":true,"submit":"query.raw"},
+  {"id":"theme","title":"Choose theme","mode":"picker","source":"themes","submit":"theme.set","hint":"j / k move · / filter · Enter apply · Esc close"},
+  {"id":"help","title":"Bindings","mode":"overlay","source":"bindings","hint":"j / k move · Ctrl+e / Ctrl+y scroll · Esc close"},
+  {"id":"palette","title":"Command palette","mode":"select-input","source":"commands","placeholder":"Find a command…","hint":"↑ / ↓ move · Enter run · Esc close"},
+  {"id":"export","title":"Export results","mode":"picker","hint":"j / k move · Enter choose · Esc close","submit":"result.export","options":[
+    {"id":"csv","label":"CSV","detail":"Comma-separated values"},
+    {"id":"json","label":"JSON","detail":"Columns, rows, and query metadata"},
+    {"id":"md","label":"Markdown","detail":"Markdown table"}
+  ]},
+  {"id":"export-path","title":"Export destination","mode":"edit","keepOpen":true,"placeholder":"File path or - for standard output","hint":"Enter write · Esc cancel · Existing files are kept","submit":"result.export"}
+]

@@ -47,7 +47,13 @@ func TestDefaultBindings(t *testing.T) {
 	if err := json.NewDecoder(&output).Decode(&report); err != nil {
 		t.Fatal(err)
 	}
-	if !report.OK || report.Checked != len(c.Bindings) || len(report.Issues) != 0 {
+	if !report.OK || report.Checked != len(c.Bindings) {
+		t.Fatalf("binding check: %+v", report)
+	}
+	// The generic analyzer marks Ctrl+C as terminal-reserved. Here it is
+	// deliberately routed to the app's clean quit action.
+	if len(report.Issues) != 1 || report.Issues[0].Kind != "reserved" ||
+		report.Issues[0].Keys != "ctrl+c" || report.Issues[0].Command != core.CmdAppQuit {
 		t.Fatalf("binding check: %+v", report)
 	}
 
@@ -62,7 +68,8 @@ func TestDefaultBindings(t *testing.T) {
 		want  string
 	}{
 		{"/", "query", "query.trigger"},
-		{"/", "trait.filter", "filter.start"},
+		{"/", "trait.filter", "query.trigger"},
+		{"F", "trait.filter", "filter.start"},
 		{"n", "trait.filter", "motion.down"},
 		{"N", "trait.filter", "motion.up"},
 	} {

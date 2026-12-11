@@ -5,8 +5,11 @@ package catalog
 import (
 	"embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
+
+	"ofam.dev/o-sqlite/subsystems/values"
 
 	"ofam.dev/ochazuke/config"
 	"ofam.dev/ochazuke/core"
@@ -23,6 +26,22 @@ type Catalog struct {
 	Settings *config.Settings
 	Themes   []ui.Theme
 	Verbs    []core.CommandSpec
+	Overlays []Overlay
+}
+
+// Overlay declares the content source, interaction mode, and submit action
+// for the shared overlay container.
+type Overlay struct {
+	ID          string              `json:"id"`
+	Title       string              `json:"title"`
+	Mode        string              `json:"mode"`
+	Source      string              `json:"source"`
+	Placeholder string              `json:"placeholder"`
+	Hint        string              `json:"hint"`
+	Multiline   bool                `json:"multiline"`
+	KeepOpen    bool                `json:"keepOpen"`
+	Submit      string              `json:"submit"`
+	Options     []values.OptionItem `json:"options"`
 }
 
 // LoadDefaults loads a fresh copy of the packaged definitions.
@@ -34,8 +53,7 @@ func LoadDefaults() (Catalog, error) {
 	return Load(files)
 }
 
-// Load reads bindings.json, settings.json, themes.json and verbs.json from
-// files. Packaged definitions and supplied catalogs use the same decoder.
+// Load reads the bindings, settings, themes, verbs, and optional overlays. Packaged definitions and supplied catalogs use the same decoder.
 func Load(files fs.FS) (Catalog, error) {
 	var out Catalog
 	bindingData, err := fs.ReadFile(files, "bindings.json")
@@ -78,6 +96,15 @@ func Load(files fs.FS) (Catalog, error) {
 	}
 	if err := json.Unmarshal(config.StripJSONC(verbData), &out.Verbs); err != nil {
 		return Catalog{}, fmt.Errorf("verbs.json: %w", err)
+	}
+	overlayData, err := fs.ReadFile(files, "overlays.json")
+	switch {
+	case err == nil:
+		if err := json.Unmarshal(config.StripJSONC(overlayData), &out.Overlays); err != nil {
+			return Catalog{}, fmt.Errorf("overlays.json: %w", err)
+		}
+	case !errors.Is(err, fs.ErrNotExist):
+		return Catalog{}, err
 	}
 	return out, nil
 }

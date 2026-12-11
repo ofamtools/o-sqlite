@@ -29,6 +29,11 @@ func NewSession(schema values.DatabaseSchema, sampler ValueSampler, defaultLimit
 	}
 }
 
+// UpdateSchema refreshes option sources while keeping the current query and history.
+func (s *Session) UpdateSchema(schema values.DatabaseSchema) {
+	s.schema = schema
+}
+
 // Snapshot returns a detached copy of the query and visible wizard state.
 func (s *Session) Snapshot() values.BuilderSnapshot {
 	result := values.BuilderSnapshot{
