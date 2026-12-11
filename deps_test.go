@@ -24,7 +24,7 @@ func TestDependencyBoundaries(t *testing.T) {
 	downward := map[string][]string{
 		"app":          {"builder", "catalog", "formats", "presentation", "sqlite", "values", "web"},
 		"builder":      {"values"},
-		"catalog":      {},
+		"catalog":      {"values"},
 		"formats":      {"values"},
 		"presentation": {"values"},
 		"sqlite":       {"values"},
@@ -70,8 +70,10 @@ func TestDependencyBoundaries(t *testing.T) {
 					t.Errorf("%s must only depend on standard library packages, got %s", path, imported)
 				}
 			}
-			if owner == "presentation" && (strings.Contains(imported, "bubbletea") || strings.HasPrefix(imported, "modernc.org/sqlite")) {
-				t.Errorf("%s cannot import %s", path, imported)
+			if owner == "presentation" && !strings.HasPrefix(imported, subsystemImport) {
+				if strings.Contains(imported, "bubbletea") || strings.Contains(imported, "sqlite") {
+					t.Errorf("%s cannot import %s", path, imported)
+				}
 			}
 		}
 	}
