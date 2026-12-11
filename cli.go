@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -32,13 +34,13 @@ var launchParams = []oden.Parameter{
 
 var webParams = []oden.Parameter{
 	{Name: "rw", Type: "bool", Description: "Open the database for reading and writing"},
-	{Name: "port", Type: "int", Default: "0", Description: "Web port (0 chooses a free port)"},
+	{Name: "port", Type: "int", Description: "Web port (0 chooses a free port)"},
 	{Name: "addr", Type: "string", Default: "127.0.0.1:0", Description: "Loopback listening address"},
 	{Name: "no-open", Type: "bool", Description: "Print the URL without opening a browser"},
 }
 
 var queryParams = []oden.Parameter{
-	{Name: "limit", Type: "int", Default: "200", Description: "Maximum rows to return (0 for all)"},
+	{Name: "limit", Type: "int", Description: "Maximum rows to return (default 200, 0 for all)"},
 	{Name: "csv", Type: "bool", Description: "Write CSV"},
 	{Name: "md", Type: "bool", Description: "Write Markdown"},
 }
@@ -46,7 +48,8 @@ var queryParams = []oden.Parameter{
 func newCLI(args []string, opts ...oden.Option) *oden.App {
 	opts = append([]oden.Option{oden.WithBuiltins()}, opts...)
 	cli := oden.New("o-sqlite", args, opts...)
-	cli.HelpText = "o-sqlite " + launchUsage + "  Open the terminal workbench"
+	cli.HelpText = "o-sqlite " + launchUsage + "  Open the terminal workbench\n" +
+		"Load settings.json from $O_SQLITE_CONFIG_DIR, $XDG_CONFIG_HOME/o-sqlite, or ~/.config/o-sqlite."
 	cli.Default = func(ctx context.Context, args []string) error {
 		if len(args) == 0 {
 			cli.Help(cli.Stdout)
@@ -99,31 +102,75 @@ func command(name, summary, usage string, minArgs, maxArgs int, params []oden.Pa
 	}
 }
 
-func launchTUI(ctx context.Context, p oden.Parsed, out io.Writer) (err error) {
+func configDir() string {
+	if dir := os.Getenv("O_SQLITE_CONFIG_DIR"); dir != "" {
+		return dir
+	}
+	if dir := os.Getenv("XDG_CONFIG_HOME"); dir != "" {
+		return filepath.Join(dir, "o-sqlite")
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return ""
+	}
+	return filepath.Join(home, ".config", "o-sqlite")
+}
+
+func loadCatalog() (catalog.Catalog, error) {
 	cfg, err := catalog.LoadDefaults()
+	if err != nil {
+		return catalog.Catalog{}, err
+	}
+	dir := configDir()
+	if dir == "" {
+		return cfg, nil
+	}
+	path := filepath.Join(dir, "settings.json")
+	data, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return cfg, nil
+	}
+	if err != nil {
+		return catalog.Catalog{}, err
+	}
+	cfg.Settings, err = config.LoadSettings(data, cfg.Settings.Merged())
+	if err != nil {
+		return catalog.Catalog{}, fmt.Errorf("load %s: %w", path, err)
+	}
+	return cfg, nil
+}
+
+func launchTUI(ctx context.Context, p oden.Parsed, out io.Writer) (err error) {
+	cfg, err := loadCatalog()
 	if err != nil {
 		return err
 	}
-	readOnly := cfg.Settings.Bool("query.readOnly", true)
+	settings := cfg.Settings.Merged()
 	if p.Has("rw") {
-		readOnly = !p.Bool("rw")
+		settings["query.readOnly"] = !p.Bool("rw")
 	}
-	engine, err := sqlite.Open(p.Arg(0, ""), readOnly)
+	if p.Has("web") {
+		settings["web.enabled"] = p.Bool("web")
+	}
+	if p.Has("port") {
+		settings["web.port"] = p.Int("port")
+	}
+	if p.Has("limit") {
+		settings["query.defaultLimit"] = p.Int("limit")
+	}
+	if p.Has("theme") {
+		settings["theme"] = p.String("theme")
+	}
+	cfg.Settings, err = config.LoadSettings(nil, settings)
+	if err != nil {
+		return err
+	}
+	engine, err := sqlite.Open(p.Arg(0, ""), cfg.Settings.Bool("query.readOnly", true))
 	if err != nil {
 		return err
 	}
 	defer func() { err = errors.Join(err, engine.Close()) }()
-	port := cfg.Settings.Int("web.port", 0)
-	if p.Has("port") {
-		port = p.Int("port")
-	}
-	workbench, err := app.New(ctx, engine, cfg, app.Options{
-		Theme:  p.String("theme"),
-		Limit:  p.Int("limit"),
-		Web:    p.Bool("web"),
-		Port:   port,
-		Output: out,
-	})
+	workbench, err := app.New(ctx, engine, cfg, app.Options{Output: out})
 	if err != nil {
 		return err
 	}
@@ -134,20 +181,34 @@ func runWeb(c *oden.Ctx, p oden.Parsed) (err error) {
 	if err := c.Err(); err != nil {
 		return err
 	}
+	cfg, err := loadCatalog()
+	if err != nil {
+		return err
+	}
 	addr := p.String("addr")
-	if p.Has("port") {
+	if p.Has("port") || !p.Has("addr") {
 		host, _, err := net.SplitHostPort(addr)
 		if err != nil {
 			return fmt.Errorf("web address: %w", err)
 		}
-		addr = net.JoinHostPort(host, p.String("port"))
+		port := cfg.Settings.Int("web.port", 0)
+		if p.Has("port") {
+			port = p.Int("port")
+		}
+		addr = net.JoinHostPort(host, strconv.Itoa(port))
 	}
-	engine, err := sqlite.Open(p.Arg(0, ""), !p.Bool("rw"))
+	readOnly := cfg.Settings.Bool("query.readOnly", true)
+	if p.Has("rw") {
+		readOnly = !p.Bool("rw")
+	}
+	engine, err := sqlite.Open(p.Arg(0, ""), readOnly)
 	if err != nil {
 		return err
 	}
 	defer func() { err = errors.Join(err, engine.Close()) }()
-	server := web.New(engine, web.Options{Addr: addr, ReadOnly: engine.ReadOnly()})
+	server := web.New(engine, web.Options{
+		Addr: addr, MaxRows: cfg.Settings.Int("query.defaultLimit", 200), ReadOnly: engine.ReadOnly(),
+	})
 
 	// The command waits for Shutdown before closing the borrowed SQLite engine.
 	url, err := server.Start(context.WithoutCancel(c))
@@ -258,12 +319,20 @@ func runQuery(c *oden.Ctx, p oden.Parsed) (err error) {
 	if strings.TrimSpace(sql) == "" {
 		return &oden.ExitError{Code: 2, Err: errors.New("SQL query is empty")}
 	}
+	cfg, err := loadCatalog()
+	if err != nil {
+		return err
+	}
+	limit := cfg.Settings.Int("query.defaultLimit", 200)
+	if p.Has("limit") {
+		limit = p.Int("limit")
+	}
 	engine, err := sqlite.Open(p.Arg(0, ""), true)
 	if err != nil {
 		return err
 	}
 	defer func() { err = errors.Join(err, engine.Close()) }()
-	result := engine.Execute(c, sql, p.Int("limit"))
+	result := engine.Execute(c, sql, limit)
 	if result.Error != "" {
 		return errors.New(result.Error)
 	}
@@ -288,7 +357,7 @@ func runQuery(c *oden.Ctx, p oden.Parsed) (err error) {
 }
 
 func listBindings(c *oden.Ctx, p oden.Parsed) error {
-	cfg, err := catalog.LoadDefaults()
+	cfg, err := loadCatalog()
 	if err != nil {
 		return err
 	}
@@ -316,7 +385,7 @@ func listBindings(c *oden.Ctx, p oden.Parsed) error {
 }
 
 func checkBindings(c *oden.Ctx, p oden.Parsed) error {
-	cfg, err := catalog.LoadDefaults()
+	cfg, err := loadCatalog()
 	if err != nil {
 		return err
 	}

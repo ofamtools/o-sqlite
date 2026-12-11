@@ -9,6 +9,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -24,6 +25,7 @@ import (
 
 func cliDatabase(t *testing.T) string {
 	t.Helper()
+	t.Setenv("O_SQLITE_CONFIG_DIR", t.TempDir())
 	path := filepath.Join(t.TempDir(), "sample database.sqlite")
 	engine, err := sqlite.Open(path, false)
 	if err != nil {
@@ -119,6 +121,7 @@ func TestCLIQueryFormats(t *testing.T) {
 }
 
 func TestCLIBindingsAndVersion(t *testing.T) {
+	t.Setenv("O_SQLITE_CONFIG_DIR", t.TempDir())
 	var list []core.Binding
 	output := invokeCLI(t, "binding", "list", "--json")
 	if err := json.Unmarshal([]byte(output), &list); err != nil || len(list) == 0 {
@@ -131,6 +134,26 @@ func TestCLIBindingsAndVersion(t *testing.T) {
 	}
 	if version := strings.TrimSpace(invokeCLI(t, "version")); version != "o-sqlite "+Version {
 		t.Fatalf("version: %q", version)
+	}
+}
+
+func TestCLISettingsOverlay(t *testing.T) {
+	path := cliDatabase(t)
+	settingsFile := filepath.Join(os.Getenv("O_SQLITE_CONFIG_DIR"), "settings.json")
+	if err := os.WriteFile(settingsFile, []byte(`{"query.defaultLimit": 1, "query.autoRun": false}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := loadCatalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Settings.Bool("query.autoRun", true) || !cfg.Settings.Bool("query.readOnly", false) {
+		t.Fatal("expected the user's auto-run override and the default read-only setting")
+	}
+	var result values.QueryResult
+	output := invokeCLI(t, "query", path, "SELECT id FROM users ORDER BY id", "--json")
+	if err := json.Unmarshal([]byte(output), &result); err != nil || !result.Truncated || len(result.Rows) != 1 {
+		t.Fatalf("configured row limit: %s (%v)", output, err)
 	}
 }
 
