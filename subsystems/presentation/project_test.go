@@ -2,8 +2,10 @@ package presentation
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
+	"ofam.dev/o-sqlite/subsystems/values"
 	"ofam.dev/ochazuke/traits"
 	"ofam.dev/ochazuke/ui"
 )
@@ -39,5 +41,36 @@ func TestProjectPreservesCustomLayout(t *testing.T) {
 	}
 	if len(template.Children[0].Traits) != 1 || template.Children[2].Props["rows"] != nil {
 		t.Error("projection mutated its template")
+	}
+}
+
+func TestInspectorScrollsWithinOneProperty(t *testing.T) {
+	const marker = "end of oversized SQLite value"
+	state := ViewState{
+		FixedModal: true,
+		Result: values.QueryResult{
+			Columns: []string{"description"},
+			Rows:    [][]any{{strings.Repeat("description line\n", 99) + marker}},
+		},
+		Overlay: OverlayState{ID: "row-detail", Title: "Row detail"},
+	}
+	renderer := ui.NewRenderer(128)
+	root, focus := Project(state)
+	frame, solved := renderer.Render(root, ui.DefaultDarkTheme(), focus, 100, 26)
+	if focus != "row-detail:0" || strings.Contains(frame.ANSI, marker) {
+		t.Fatalf("initial viewport focused %q or unexpectedly shows end of value", focus)
+	}
+	offset := solved.Scrolls["row-detail-scroll"].MaxOff
+	if offset <= 0 {
+		t.Fatal("oversized property did not create a scroll viewport")
+	}
+	state.Overlay.ScrollOffset = &offset
+	root, focus = Project(state)
+	frame, solved = renderer.Render(root, ui.DefaultDarkTheme(), focus, 100, 26)
+	if focus != "row-detail:0" || !strings.Contains(frame.ANSI, marker) {
+		t.Fatalf("manual scroll focused %q or failed to show end of value", focus)
+	}
+	if got := solved.Scrolls["row-detail-scroll"].Offset; got != offset {
+		t.Errorf("rendered offset = %d, want %d", got, offset)
 	}
 }

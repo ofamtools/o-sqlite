@@ -26,6 +26,9 @@ type OverlayState struct {
 	InputCursor int
 	Options     []values.OptionItem
 	Lines       []string
+	// ScrollOffset is a manual vertical offset in rendered lines. A nil
+	// offset lets Ochazuke follow the focused row.
+	ScrollOffset *int
 }
 
 func projectOverlay(state ViewState) (ui.ViewNode, string) {
@@ -243,8 +246,12 @@ func overlayScroll(state OverlayState, rows []ui.ViewNode) ([]ui.ViewNode, strin
 		return []ui.ViewNode{textNode("Empty", "muted")}, state.ID
 	}
 	active := rows[boundedCursor(state.Cursor, len(rows))].ID
-	return []ui.ViewNode{{
+	scroll := ui.ViewNode{
 		Kind: ui.KindScroll, ID: state.ID + "-scroll", Box: layout.Constraints{Flex: 1, MinH: 1},
 		Traits: []string{traits.TraitScroll}, Children: rows,
-	}}, active
+	}
+	if state.ScrollOffset != nil {
+		scroll.Props = map[string]any{"offset": *state.ScrollOffset}
+	}
+	return []ui.ViewNode{scroll}, active
 }
