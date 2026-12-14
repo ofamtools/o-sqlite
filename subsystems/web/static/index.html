@@ -50,7 +50,10 @@
 </div>
 <div id="compare-controls" hidden>
   <div class="compare-fields">
-    <label>Layout <select id="compare-layout"><option value="split">Split</option><option value="unified">Unified</option></select></label>
+    <label>Layout <select id="compare-layout">
+      <option value="split" data-columns='[{"prefix":"Left · ","sides":["left"]},{"prefix":"Right · ","sides":["right"]}]'>Split</option>
+      <option value="unified" data-columns='[{"sides":["left","right"]}]'>Unified</option>
+    </select></label>
     <label>Rows <select id="compare-row-kind">
       <option value="all">All differences</option><option value="changed">Changed</option>
       <option value="only-left">Only left</option><option value="only-right">Only right</option>
@@ -372,22 +375,11 @@ function rowKey(row) {
   return (row.key || []).map(cellText).join(' · ') || '—';
 }
 
-const compareColumns = {
-  split: name => ['Left', 'Right'].map((title, index) => ({
-    title: title + ' · ' + name,
-    text: row => rowCell(index === 0 ? row.leftCells : row.rightCells, sqliteName(name)),
-  })),
-  unified: name => [{
-    title: name,
-    text: row => {
-      const key = sqliteName(name);
-      const left = rowCell(row.leftCells, key), right = rowCell(row.rightCells, key);
-      if (row.kind === 'only-left') return left;
-      if (row.kind === 'only-right') return right;
-      return row.changedCells.has(key) ? left + ' → ' + right : right;
-    },
-  }],
-};
+function comparisonCell(row, column) {
+  const sides = column.sides.length === 1 ? column.sides : column.sides.filter(side => row[side] != null);
+  const cells = sides.map(side => rowCell(row.sideCells[side], column.key));
+  return row.changedCells.has(column.key) ? cells.join(' → ') : cells.at(-1) ?? '—';
+}
 
 function renderComparisonRows(table) {
   const rows = table.sampleRows || [];
@@ -410,11 +402,13 @@ function renderComparisonRows(table) {
     }
   }
   const fields = [...originalNames.values()].sort();
-  const layout = compareColumns[$('compare-layout').value];
-  const columns = fields.flatMap(name => layout(name).map(column => ({...column, name})));
+  const parts = JSON.parse($('compare-layout').selectedOptions[0].dataset.columns);
+  const columns = fields.flatMap(name => parts.map(part => ({
+    title: (part.prefix || '') + name, key: sqliteName(name), sides: part.sides,
+  })));
   const grid = rows.map(sample => {
     const row = {
-      ...sample, leftCells: rowSide(sample.left), rightCells: rowSide(sample.right),
+      ...sample, sideCells: {left: rowSide(sample.left), right: rowSide(sample.right)},
       changedCells: new Set((sample.changedCols || []).map(sqliteName)),
     };
     return {
@@ -424,8 +418,8 @@ function renderComparisonRows(table) {
         {text: diffStatuses[row.kind][1], status: row.kind, className: 'diff-kind'},
         {text: rowKey(row)},
         ...columns.map(column => ({
-          text: column.text(row), className:'diff-cell',
-          status: row.changedCells.has(sqliteName(column.name)) ? 'changed' : '',
+          text: comparisonCell(row, column), className:'diff-cell',
+          status: row.changedCells.has(column.key) ? 'changed' : '',
         })),
       ],
     };
@@ -433,7 +427,7 @@ function renderComparisonRows(table) {
   renderGrid($('results'), [{title:'Change'}, {title:'Key'}, ...columns], grid, ({row}) => {
     const entries = fields.map(name => ({
       label: name,
-      value: 'Left: ' + rowCell(row.leftCells, sqliteName(name)) + '\nRight: ' + rowCell(row.rightCells, sqliteName(name)),
+      value: 'Left: ' + rowCell(row.sideCells.left, sqliteName(name)) + '\nRight: ' + rowCell(row.sideCells.right, sqliteName(name)),
     }));
     showRowDetails(diffStatuses[row.kind][1] + ' · ' + rowKey(row), entries);
   });
