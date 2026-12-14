@@ -133,3 +133,32 @@ func TestCompareWorkbenchUsesLayoutSettingAndSummary(t *testing.T) {
 		t.Fatalf("expected explicit row drill-down from summary: %+v", detail)
 	}
 }
+
+func TestCompareWorkbenchScrollsLongDDL(t *testing.T) {
+	left := createCompareDB(t, "left.db", "CREATE TABLE t (note TEXT DEFAULT ('"+strings.Repeat("word ", 180)+"end_marker'))")
+	right := createCompareDB(t, "right.db", "CREATE TABLE t (note TEXT)")
+	cfg, err := catalog.LoadDefaults()
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, err := NewCompare(t.Context(), left, right, sqlite.DiffOptions{Summary: true}, cfg, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = a.Close() })
+	drive(a, tea.WindowSizeMsg{Width: 84, Height: 20})
+	keys(a, "tab", "j", "j")
+	if panelOf(a.shell.State) != presentation.QueryID || strings.Contains(a.View().Content, "end_marker") {
+		t.Fatal("expected a focused schema with the tail outside the viewport")
+	}
+	viewport := a.shell.State.Layout.Scrolls[presentation.QueryID]
+	if viewport.MaxOff == 0 {
+		t.Fatal("expected the long DDL to wrap beyond the pane")
+	}
+	for range viewport.MaxOff {
+		keys(a, "ctrl+e")
+	}
+	if content := a.View().Content; !strings.Contains(content, "end_marker") {
+		t.Fatalf("scroll could not reveal the complete DDL: %s", content)
+	}
+}

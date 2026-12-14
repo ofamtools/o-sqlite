@@ -194,6 +194,9 @@ func projectCompareSchema(node ui.ViewNode, state ViewState) ui.ViewNode {
 	node.Filter = &ui.FilterSpec{Prefix: "schema differences"}
 	node.Facts = collectionFacts(cursor, len(lines), state.QueryFilter)
 	node.Focusable = len(lines) == 0
+	if state.QueryOffset != nil {
+		node.Props["offset"] = *state.QueryOffset
+	}
 	addTraits(&node, collectionTraits()...)
 	for i, line := range lines {
 		child := textNode(line.text, line.tone)

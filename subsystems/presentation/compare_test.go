@@ -29,8 +29,8 @@ func TestCompareProjection(t *testing.T) {
 				},
 			},
 			SampleRows: []values.RowDiff{
-				{Kind: values.DiffChanged, Key: []any{1}, Left: map[string]any{"price": "old"}, Right: map[string]any{"price": 20}, ChangedCols: []string{"price"}},
-				{Kind: values.DiffOnlyRight, Key: []any{2}, Right: map[string]any{"price": 35}},
+				{Kind: values.DiffChanged, Key: []any{1}, Left: map[string]any{"price": "old", "label": "same"}, Right: map[string]any{"PRICE": 20, "LABEL": "same"}, ChangedCols: []string{"price"}},
+				{Kind: values.DiffOnlyRight, Key: []any{2}, Right: map[string]any{"PRICE": 35}},
 			},
 		},
 	}
@@ -58,15 +58,15 @@ func TestCompareProjection(t *testing.T) {
 	}
 	grid := tree.ByID(ResultsID)
 	rows, _ := grid.Props["rows"].([]ui.TableRowSpec)
-	if len(rows) != 2 || !slices.Equal(rows[0].Cells, []any{"changed", "1", "old", "20"}) ||
-		!slices.Equal(rows[0].CellTones[2:], []string{"warning", "warning"}) {
+	if len(rows) != 2 || !slices.Equal(rows[0].Cells, []any{"changed", "1", "same", "same", "old", "20"}) ||
+		!slices.Equal(rows[0].CellTones[2:], []string{"", "", "warning", "warning"}) {
 		t.Fatalf("unexpected split rows: %#v", rows)
 	}
 
 	state.Compare.Layout, state.Compare.Kind = "unified", values.DiffChanged
 	tree, _ = Project(state)
 	rows, _ = tree.ByID(ResultsID).Props["rows"].([]ui.TableRowSpec)
-	if len(rows) != 1 || !slices.Equal(rows[0].Cells, []any{"changed", "1", "old → 20"}) {
+	if len(rows) != 1 || !slices.Equal(rows[0].Cells, []any{"changed", "1", "same", "old → 20"}) {
 		t.Fatalf("unexpected unified rows: %#v", rows)
 	}
 }

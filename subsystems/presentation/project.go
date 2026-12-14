@@ -42,6 +42,7 @@ type ViewState struct {
 	SchemaExpanded map[string]bool
 	SchemaCursor   int
 	ChipCursor     int
+	QueryOffset    *int
 	ResultCursor   int
 	ResultColumn   int
 	SchemaFilter   string

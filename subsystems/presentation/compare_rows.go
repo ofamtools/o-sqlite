@@ -2,6 +2,7 @@ package presentation
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -55,20 +56,30 @@ func ResultColumnCount(state ViewState) int {
 }
 
 func comparisonColumns(rows []values.RowDiff) []string {
-	seen := map[string]bool{}
-	var columns []string
+	names := map[string]string{}
 	for _, row := range rows {
 		for _, side := range []map[string]any{row.Left, row.Right} {
 			for name := range side {
-				if !seen[name] {
-					seen[name] = true
-					columns = append(columns, name)
+				id := values.IdentifierKey(name)
+				if _, seen := names[id]; !seen {
+					names[id] = name
 				}
 			}
 		}
 	}
-	slices.Sort(columns)
+	columns := make([]string, 0, len(names))
+	for _, id := range slices.Sorted(maps.Keys(names)) {
+		columns = append(columns, names[id])
+	}
 	return columns
+}
+
+func compareRowSide(cells map[string]any) map[string]any {
+	byID := make(map[string]any, len(cells))
+	for name, value := range cells {
+		byID[values.IdentifierKey(name)] = value
+	}
+	return byID
 }
 
 func projectCompareRows(node ui.ViewNode, state ViewState) ui.ViewNode {
@@ -93,7 +104,9 @@ func projectCompareRows(node ui.ViewNode, state ViewState) ui.ViewNode {
 	kindTones, _ := node.Props["rowTones"].(map[string]any)
 	for _, row := range comparisonRows(state) {
 		rowTone, _ := kindTones[row.Kind].(string)
-		cells := []any{row.Kind, singleLine(keyText(row.Key))}
+		key := singleLine(keyText(row.Key))
+		row.Left, row.Right = compareRowSide(row.Left), compareRowSide(row.Right)
+		cells := []any{row.Kind, key}
 		tones := []string{rowTone, "muted"}
 		for _, property := range properties {
 			for _, part := range parts {
@@ -118,7 +131,10 @@ func projectCompareRows(node ui.ViewNode, state ViewState) ui.ViewNode {
 }
 
 func comparisonCell(row values.RowDiff, name string, sides []string, tone string) (string, string) {
-	changed := slices.Contains(row.ChangedCols, name)
+	name = values.IdentifierKey(name)
+	changed := slices.ContainsFunc(row.ChangedCols, func(column string) bool {
+		return values.IdentifierKey(column) == name
+	})
 	var cells []string
 	var present bool
 	for _, side := range sides {

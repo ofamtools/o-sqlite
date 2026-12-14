@@ -101,6 +101,8 @@
     {"mode": "compare", "keys": ["/"], "command": "filter.start", "hint": "Filter panel"},
     {"mode": "compare", "keys": ["enter"], "command": "compare.inspect", "scope": "schema", "hint": "Compare rows"},
     {"mode": "compare", "keys": ["r"], "command": "compare.inspect", "hint": "Reload row diff"},
+    {"mode": "compare", "keys": ["ctrl+e"], "command": "motion.scroll.down", "scope": "query", "hint": "Scroll schema down"},
+    {"mode": "compare", "keys": ["ctrl+y"], "command": "motion.scroll.up", "scope": "query", "hint": "Scroll schema up"},
     {"mode": "compare", "keys": ["h"], "command": "focus.left", "scope": "query", "hint": "Focus tables"},
     {"mode": "compare", "keys": ["l"], "command": "focus.right", "scope": "schema", "hint": "Focus details"},
     {"mode": "compare", "keys": ["g", "d"], "command": "overlay.open", "args": {"id": "compare-kind"}, "hint": "Row kind"},

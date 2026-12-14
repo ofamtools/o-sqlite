@@ -161,7 +161,9 @@ func (a *App) motion(s core.State, cmd core.Command) core.StepResult {
 		case "result-row":
 			target, total = a.dialog.spec.ID+"-scroll", len(state.Result.Columns)
 		}
-		if !a.scrollOverlay(s, target, cmd) && mode != modeEdit {
+		if offset, handled := scrollOffset(s, target, cmd); handled {
+			a.dialog.offset = &offset
+		} else if mode != modeEdit {
 			a.dialog.offset = nil
 			a.dialog.cursor = cursorStep(s, target, total, a.dialog.cursor, cmd)
 		}
@@ -172,8 +174,14 @@ func (a *App) motion(s core.State, cmd core.Command) core.StepResult {
 	switch panel {
 	case presentation.SchemaID:
 		a.view.SchemaCursor = cursorStep(s, panel, count, state.SchemaCursor, cmd)
+		a.view.QueryOffset = nil
 	case presentation.QueryID:
-		a.view.ChipCursor = cursorStep(s, panel, count, state.ChipCursor, cmd)
+		if offset, handled := scrollOffset(s, panel, cmd); handled {
+			a.view.QueryOffset = &offset
+		} else {
+			a.view.QueryOffset = nil
+			a.view.ChipCursor = cursorStep(s, panel, count, state.ChipCursor, cmd)
+		}
 	case presentation.ResultsID:
 		a.view.ResultCursor = cursorStep(s, panel, count, state.ResultCursor, cmd)
 	}
@@ -181,19 +189,18 @@ func (a *App) motion(s core.State, cmd core.Command) core.StepResult {
 }
 
 // Scroll motions keep the focused property while moving the reading viewport.
-func (a *App) scrollOverlay(s core.State, target string, cmd core.Command) bool {
+func scrollOffset(s core.State, target string, cmd core.Command) (int, bool) {
 	if cmd.ID != "motion.scroll.down" && cmd.ID != "motion.scroll.up" {
-		return false
+		return 0, false
 	}
 	view, ok := s.Layout.Scrolls[target]
 	if !ok {
-		return false
+		return 0, false
 	}
 	next, _, _ := traits.ScrollStep(traits.ScrollState{
 		OffsetY: view.Offset, ContentH: view.ContentH, ViewH: view.ViewH,
 	}, traits.ScrollConfig{}, cmd)
-	a.dialog.offset = &next.OffsetY
-	return true
+	return next.OffsetY, true
 }
 
 func cursorStep(s core.State, id string, total, cursor int, cmd core.Command) int {
@@ -227,9 +234,9 @@ func (a *App) applyFilter(panel, text string) {
 	case presentation.ResultsID:
 		a.view.ResultFilter, a.view.ResultCursor = text, 0
 	case presentation.QueryID:
-		a.view.QueryFilter, a.view.ChipCursor = text, 0
+		a.view.QueryFilter, a.view.ChipCursor, a.view.QueryOffset = text, 0, nil
 	default:
-		a.view.SchemaFilter, a.view.SchemaCursor = text, 0
+		a.view.SchemaFilter, a.view.SchemaCursor, a.view.QueryOffset = text, 0, nil
 	}
 }
 
