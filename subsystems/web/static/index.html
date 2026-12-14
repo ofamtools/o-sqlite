@@ -430,7 +430,7 @@ function renderComparisonRows(table) {
       ],
     };
   });
-  renderGrid($('results'), [{title:'Change'}, {title:'Key'}, ...columns], ({row}) => {
+  renderGrid($('results'), [{title:'Change'}, {title:'Key'}, ...columns], grid, ({row}) => {
     const entries = fields.map(name => ({
       label: name,
       value: 'Left: ' + rowCell(row.leftCells, sqliteName(name)) + '\nRight: ' + rowCell(row.rightCells, sqliteName(name)),
