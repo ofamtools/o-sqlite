@@ -203,3 +203,91 @@ func TestCLIWebStartsAndShutsDown(t *testing.T) {
 		t.Fatal("listener remained open after shutdown")
 	}
 }
+
+func TestCLIDiff(t *testing.T) {
+	left, right := cliDatabase(t), cliDatabase(t)
+	engine, err := sqlite.Open(right, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result := engine.Execute(t.Context(), "UPDATE users SET email = 'updated' WHERE id = 1", 0); result.Error != "" {
+		engine.Close()
+		t.Fatal(result.Error)
+	}
+	if result := engine.Execute(t.Context(), "DELETE FROM users WHERE id = 2", 0); result.Error != "" {
+		engine.Close()
+		t.Fatal(result.Error)
+	}
+	if err := engine.Close(); err != nil {
+		t.Fatal(err)
+	}
+	t.Run("JSON bounded", func(t *testing.T) {
+		var report values.DBDiffReport
+		output := invokeCLI(t, "diff", "--json", left, right, "--table", "users", "--limit", "1")
+		if err := json.Unmarshal([]byte(output), &report); err != nil {
+			t.Fatal(err)
+		}
+		if report.LeftPath != left || report.RightPath != right || len(report.Tables) != 1 {
+			t.Fatalf("diff selection: %s", output)
+		}
+		table := report.Tables[0]
+		if table.Name != "users" || table.Status != values.DiffDataChanged || !table.Truncated ||
+			len(table.SampleRows) != 1 || table.RowsOnlyLeft != 1 || table.RowsChanged != 1 {
+			t.Fatalf("bounded sample: %+v", table)
+		}
+	})
+	t.Run("Markdown unlimited", func(t *testing.T) {
+		out := invokeCLI(t, "diff", left, right, "--limit=0", "--md", "--table=users")
+		for _, expected := range []string{
+			"# Database comparison", "| Name | Kind | Status | Left rows | Right rows", "## users",
+			"| changed |", "| only-left |", "first&#124;user", "updated",
+		} {
+			if !strings.Contains(out, expected) {
+				t.Fatalf("Markdown missing %q in %s", expected, out)
+			}
+		}
+		if strings.Contains(out, "sampled differences") {
+			t.Fatalf("unlimited Markdown reported truncation: %s", out)
+		}
+	})
+	t.Run("summary skips row scan", func(t *testing.T) {
+		var report values.DBDiffReport
+		output := invokeCLI(t, "diff", left, right, "--json", "--summary", "--table", "users")
+		if err := json.Unmarshal([]byte(output), &report); err != nil {
+			t.Fatal(err)
+		}
+		if len(report.Tables) != 1 || !report.SummaryOnly || report.Tables[0].RowsCompared ||
+			report.Tables[0].LeftRowCount != 2 || report.Tables[0].RightRowCount != 1 || len(report.Tables[0].SampleRows) != 0 {
+			t.Fatalf("summary result: %s", output)
+		}
+	})
+	t.Run("table", func(t *testing.T) {
+		out := invokeCLI(t, "diff", left, right, "--table", "users")
+		for _, expected := range []string{"Database comparison", "Left rows", "Right rows", "users", "data-changed", "updated"} {
+			if !strings.Contains(out, expected) {
+				t.Fatalf("table missing %q in %s", expected, out)
+			}
+		}
+	})
+}
+
+func TestCLIDiffUsage(t *testing.T) {
+	for _, test := range []struct {
+		name string
+		args []string
+		want string
+	}{
+		{"alias", []string{"left.db", "--compare", "right.db", "--limit=-1"}, "--limit must be nonnegative"},
+		{"diff", []string{"diff", "left.db", "right.db", "--tui", "--limit=-1"}, "--limit must be nonnegative"},
+		{"two formats", []string{"diff", "left.db", "right.db", "--json", "--md"}, "choose one"},
+		{"TUI with format", []string{"diff", "left.db", "right.db", "--tui", "--json"}, "cannot be combined"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			cli := newCLI(test.args, oden.WithPath(""), oden.WithStdio(strings.NewReader(""), io.Discard, io.Discard))
+			err := cli.Run(t.Context())
+			if err == nil || !strings.Contains(err.Error(), test.want) {
+				t.Fatalf("dispatch %v: %v", test.args, err)
+			}
+		})
+	}
+}

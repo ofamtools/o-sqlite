@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>o-sqlite · Database comparison design</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0c0f17;
+    --panel: #141926;
+    --border: #2a344f;
+    --text: #e6ecf8;
+    --muted: #aab6d4;
+    --file: #93c5fd;
+    --type: #6ee7b7;
+    --field: #fcd34d;
+    --func: #d8b4fe;
+    --method: #7dd3fc;
+    --cross: #f9a8d4;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, sans-serif; }
+  main { max-width: 1050px; margin: auto; padding: 1.5rem 1.25rem 4rem; }
+  header { border-bottom: 1px solid var(--border); padding-bottom: 1rem; }
+  h1, h2, h3 { line-height: 1.18; }
+  h2 { margin: 2rem 0 .75rem; }
+  h3 { margin: 0 0 .75rem; }
+  p { margin: .6rem 0; }
+  ul { padding-left: 1.35rem; }
+  li { margin: .3rem 0; }
+  a { color: var(--file); }
+  code, .kw, .badge { font-family: "SF Mono", Menlo, monospace; }
+  code { overflow-wrap: anywhere; }
+  .lead { max-width: 72ch; color: var(--muted); }
+  summary { cursor: pointer; }
+  details > details, details > ul { margin-left: 1.5rem; }
+  .kw, .badge { display: inline-block; padding: .14rem .3rem; border: 1px solid currentColor; border-radius: .3rem; font-size: .69rem; vertical-align: .16em; }
+  .kw { margin-right: .4rem; }
+  .badge { margin-left: .35rem; }
+  .file { color: var(--file); }
+  .struct, .pure { color: var(--type); }
+  .field { color: var(--field); }
+  .func { color: var(--func); }
+  .method, .type { color: var(--method); }
+  .cross { color: var(--cross); }
+  .internal { color: var(--muted); }
+  .toolbar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: end; gap: .6rem 1rem; padding: .75rem; background: var(--panel); border: 1px solid var(--border); border-radius: .55rem; margin-top: 1rem; }
+  .toolbar label { display: grid; gap: .2rem; color: var(--muted); font-size: .85rem; }
+  input, button { font: inherit; border: 1px solid var(--border); border-radius: .3rem; background: var(--bg); color: var(--text); padding: .3rem .5rem; }
+  button { cursor: pointer; }
+  button[aria-pressed="true"] { border-color: var(--cross); color: var(--cross); }
+  output { align-self: center; color: var(--muted); font-size: .85rem; }
+  .card { margin: .85rem 0; padding: 1rem; background: var(--panel); border: 1px solid var(--border); border-radius: .55rem; scroll-margin-top: 7rem; }
+  .highlighted { outline: 2px solid var(--field); }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; text-align: left; }
+  th, td { padding: .45rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+  td .badge { margin-left: 0; white-space: nowrap; }
+  #flow-svg { display: flex; justify-content: center; overflow-x: auto; }
+  #flow-svg svg { min-width: 660px; }
+  @media (max-width: 600px) { .toolbar { position: static; } .card { scroll-margin-top: 1rem; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Database comparison</h1>
+  <p class="lead">Compare two SQLite files through the existing CLI, terminal workbench, and local web server. Schema, counts, and changed rows share one report.</p>
+</header>
+<section aria-labelledby="symbols">
+  <h2 id="symbols">Symbol Index</h2>
+  <details open>
+    <summary><span class="kw file">file</span><code>subsystems/values/diff.go</code></summary>
+    <details>
+      <summary><span class="kw struct">struct</span><a href="#report">DBDiffReport</a><span class="badge pure">PURE</span></summary>
+      <ul>
+        <li><span class="kw field">field</span><code>LeftPath</code>, <code>RightPath</code>, <code>SummaryOnly</code></li>
+        <li><span class="kw field">field</span><code>Summary</code>, <code>Tables</code></li>
+      </ul>
+    </details>
+    <details>
+      <summary><span class="kw struct">struct</span><a href="#table">TableDiff</a><span class="badge pure">PURE</span></summary>
+      <ul>
+        <li><span class="kw field">field</span><code>Name</code>, <code>ObjectKind</code>, <code>Status</code>, <code>SchemaDiff</code></li>
+        <li><span class="kw field">field</span><code>LeftRowCount</code>, <code>RightRowCount</code>, <code>PrimaryKey</code>, <code>RowIdentity</code></li>
+        <li><span class="kw field">field</span><code>RowsOnlyLeft</code>, <code>RowsOnlyRight</code>, <code>RowsChanged</code>, <code>RowsCompared</code>, <code>SampleKind</code>, <code>Truncated</code>, <code>SampleRows</code></li>
+      </ul>
+    </details>
+    <details>
+      <summary><span class="kw struct">struct</span><a href="#row">RowDiff</a><span class="badge pure">PURE</span></summary>
+      <ul><li><span class="kw field">field</span><code>Key</code>, <code>Kind</code>, <code>Left</code>, <code>Right</code>, <code>ChangedCols</code></li></ul>
+    </details>
+  </details>
+  <details open>
+    <summary><span class="kw file">file</span><code>subsystems/sqlite/diff.go</code></summary>
+    <details>
+      <summary><span class="kw struct">struct</span><a href="#compare">DiffOptions</a></summary>
+      <ul><li><span class="kw field">field</span><code>Table</code>, <code>Limit</code>, <code>Summary</code>, <code>Kind</code></li></ul>
+    </details>
+    <ul>
+      <li><span class="kw func">func</span><a href="#compare">Compare</a><span class="badge cross">CROSS-SUBSYSTEM</span></li>
+      <li><span class="kw func">func</span><a href="#drill">DiffTableRows</a><span class="badge cross">CROSS-SUBSYSTEM</span></li>
+    </ul>
+  </details>
+  <details>
+    <summary><span class="kw file">file</span><code>cli.go</code></summary>
+    <ul><li><span class="kw func">func</span><a href="#cli">newCLI, runDiff</a><span class="badge cross">CROSS-SUBSYSTEM</span></li>
+      <li><span class="kw func">func</span><a href="#cli">launchWorkbench, runWeb</a><span class="badge cross">CROSS-SUBSYSTEM</span></li>
+    </ul>
+  </details>
+  <details>
+    <summary><span class="kw file">file</span><code>subsystems/formats/diff.go</code></summary>
+    <ul><li><span class="kw func">func</span><a href="#formats">WriteDiff</a><span class="badge pure">PURE</span></li></ul>
+  </details>
+  <details>
+    <summary><span class="kw file">file</span><code>subsystems/presentation/project.go</code></summary>
+    <ul><li><span class="kw func">func</span><a href="#projection">Project</a><span class="badge pure">PURE</span></li></ul>
+  </details>
+  <details>
+    <summary><span class="kw file">file</span><code>subsystems/app/compare.go</code></summary>
+    <ul><li><span class="kw func">func</span><a href="#workbench">NewCompare</a><span class="badge cross">CROSS-SUBSYSTEM</span></li></ul>
+    <details>
+      <summary><span class="kw struct">struct</span><a href="#workbench">App</a></summary>
+      <ul>
+        <li><span class="kw method">method</span><a href="#workbench">compareInspect</a><span class="badge cross">CROSS-SUBSYSTEM</span></li>
+        <li><span class="kw method">method</span><a href="#workbench">compareFinished, compareLayout, compareKind</a><span class="badge internal">INTERNAL</span></li>
+      </ul>
+    </details>
+  </details>
+  <details>
+    <summary><span class="kw file">file</span><code>subsystems/web/server.go</code></summary>
+    <ul><li><span class="kw func">func</span><a href="#web">New</a><span class="badge cross">CROSS-SUBSYSTEM</span></li></ul>
+    <details>
+      <summary><span class="kw struct">struct</span><a href="#web">CompareOptions</a></summary>
+      <ul><li><span class="kw field">field</span><code>LeftPath</code>, <code>RightPath</code>, <code>Diff</code>, <code>Layout</code></li></ul>
+    </details>
+  </details>
+  <details>
+    <summary><span class="kw file">file</span><code>subsystems/web/diff.go</code></summary>
+    <details>
+      <summary><span class="kw struct">struct</span><a href="#web">Server</a></summary>
+      <ul><li><span class="kw method">method</span><a href="#web">diff</a><span class="badge cross">CROSS-SUBSYSTEM</span></li></ul>
+    </details>
+  </details>
+</section>
+
+<div class="toolbar">
+  <label>Filter cards <input id="filter" type="search" placeholder="Schema, rows, web…"></label>
+  <label>Highlight cards <input id="highlight" type="search" placeholder="Match without filtering"></label>
+  <button id="boundary" type="button" aria-pressed="false">Cross-boundary only</button>
+  <button id="reset" type="button">Reset</button>
+  <output id="count" aria-live="polite"></output>
+</div>
+
+<section aria-labelledby="contracts">
+  <h2 id="contracts">Report and comparison</h2>
+  <article class="card" id="report">
+    <h3><span class="kw struct">struct</span>DBDiffReport<span class="badge pure">PURE</span></h3>
+    <p><code>Summary</code> counts tables by status and rolls up classified row totals. <code>Tables</code> includes tables and views in SQLite name order. Views contribute schema entries. Aggregate table counts exclude views.</p>
+    <p><code>SummaryOnly</code> means the report covered schema and exact table row counts. In that mode, an entry marked <code>equal</code> has equal schema and counts, and row equality remains undetermined. A table appearing on one side contributes its exact one-sided row count from <code>COUNT(*)</code> alone.</p>
+  </article>
+  <article class="card" id="table">
+    <h3><span class="kw struct">struct</span>TableDiff<span class="badge pure">PURE</span></h3>
+    <p>Statuses are <code>only-left</code>, <code>only-right</code>, <code>schema-changed</code>, <code>data-changed</code>, and <code>equal</code>. Schema status takes precedence when schema and rows both change. Both DDL texts remain available in <code>SchemaDiff.LeftSQL</code> and <code>SchemaDiff.RightSQL</code> alongside <code>ColumnsAdded</code>, <code>ColumnsRemoved</code>, and <code>ColumnsChanged</code>.</p>
+    <p>Column and index changes retain before and after definitions when available. <code>RowsCompared</code> distinguishes row coverage from schema-only entries. <code>SampleKind</code> records the kind included in <code>SampleRows</code>. Exact row totals cover every kind once rows are compared. A positive limit bounds the retained samples of the selected kind, and <code>Truncated</code> indicates more matching differences.</p>
+  </article>
+  <article class="card" id="row">
+    <h3><span class="kw struct">struct</span>RowDiff<span class="badge pure">PURE</span></h3>
+    <p><code>Kind</code> classifies a sample as <code>only-left</code>, <code>only-right</code>, or <code>changed</code>. <code>Key</code> holds a tuple of primary-key values, a rowid, or a full-row digest. Both sides preserve their original column names. <code>ChangedCols</code> identifies differing cells and distinguishes an absent column from an existing NULL.</p>
+    <p><code>RowDiff.MarshalJSON</code> preserves SQLite values as JSON primitives where possible. It uses <code>{sqliteType, value}</code> for BLOBs and invalid UTF-8 text (base64), integers outside JavaScript’s exact range (decimal text), and infinite REAL values (text). Go callers receive native SQLite values.</p>
+  </article>
+  <article class="card" id="compare" data-boundary>
+    <h3><span class="kw func">func</span>sqlite.Compare<span class="badge cross">CROSS-SUBSYSTEM</span></h3>
+    <ul>
+      <li><strong>Open the sources.</strong> Reuse the SQLite adapter’s <code>mode=ro</code> path. Each file has an independent read transaction and visibility of its committed WAL data.</li>
+      <li><strong>Compare schema.</strong> Match tables and views by SQLite names. Compare column metadata, index definitions, and syntax-aware normalized DDL. Retain the source DDL for inspection.</li>
+      <li><strong>Count and match.</strong> Use exact <code>COUNT(*)</code> for table row totals. Use the ordered common primary key, including composite keys, for non-NULL keys. Use rowid when both tables expose it and a typed full-row multiset otherwise. Nullable keys can use both strategies within a table. <code>RowIdentity</code> reports each strategy used. The multiset compares full values and preserves duplicate multiplicity. Its digest labels the sample.</li>
+      <li><strong>Bound memory.</strong> Merge ordered streams and let SQLite use the key index or spill a required sort to disk. A limit of <code>0</code> retains all samples, and the CLI default is <code>200</code>. Summary requests skip row scans. For one-sided tables, the exact count allows early termination of the sample query.</li>
+    </ul>
+    <p><code>validateDiffOptions</code>, <code>beginDiffSnapshot</code>, <code>unionNames</code>, <code>compareObject</code>, and <code>appendDiffSummary</code><span class="badge internal">INTERNAL</span> · SQLite driver and <code>values.DBDiffReport</code><span class="badge cross">CROSS-SUBSYSTEM</span></p>
+  </article>
+  <article class="card" id="drill" data-boundary>
+    <h3><span class="kw func">func</span>sqlite.DiffTableRows<span class="badge cross">CROSS-SUBSYSTEM</span></h3>
+    <p>Table selection drills into one object through <code>Compare</code> with the selected table. The caller can cancel the operation through its context.</p>
+    <p><code>Compare</code><span class="badge internal">INTERNAL</span> · <code>values.TableDiff</code><span class="badge cross">CROSS-SUBSYSTEM</span></p>
+  </article>
+</section>
+
+<section aria-labelledby="surfaces">
+  <h2 id="surfaces">CLI and workbench</h2>
+  <article class="card" id="cli" data-boundary>
+    <h3><span class="kw func">func</span>newCLI, runDiff<span class="badge cross">CROSS-SUBSYSTEM</span></h3>
+    <p><code>o-sqlite diff &lt;left.db&gt; &lt;right.db&gt; [--json|--md] [--table NAME] [--limit N] [--summary] [--tui]</code></p>
+    <p><code>o-sqlite &lt;left.db&gt; --compare &lt;right.db&gt;</code> opens the same interactive workbench as <code>diff --tui</code>. <code>o-sqlite web &lt;left.db&gt; --compare &lt;right.db&gt;</code> starts the local web workbench. Both interactive routes use the same sample options.</p>
+    <p><code>newCLI</code> registers <code>command</code> and <code>launchTUI</code><span class="badge internal">INTERNAL</span> and calls oden<span class="badge cross">CROSS-SUBSYSTEM</span>. <code>runDiff</code> uses <code>diffOptions</code> and <code>launchWorkbench</code><span class="badge internal">INTERNAL</span> and calls <code>sqlite.Compare</code> and <code>formats.WriteDiff</code><span class="badge cross">CROSS-SUBSYSTEM</span>. <code>launchWorkbench</code> uses <code>loadCatalog</code> and <code>diffOptions</code><span class="badge internal">INTERNAL</span> and calls <code>app.NewCompare</code><span class="badge cross">CROSS-SUBSYSTEM</span>. <code>runWeb</code> uses <code>loadCatalog</code> and <code>diffOptions</code><span class="badge internal">INTERNAL</span> and calls <code>sqlite.Open</code>, <code>web.New</code>, and <code>app.OpenURL</code><span class="badge cross">CROSS-SUBSYSTEM</span>.</p>
+  </article>
+  <article class="card" id="formats" data-boundary>
+    <h3><span class="kw func">func</span>formats.WriteDiff<span class="badge pure">PURE</span><span class="badge cross">CROSS-SUBSYSTEM</span></h3>
+    <p>JSON serializes <code>DBDiffReport</code>. The human formats show counts, changed schema and retained samples, and reuse the existing Markdown table formatter.</p>
+    <p><code>writeDiff</code> and <code>writeMarkdown</code><span class="badge internal">INTERNAL</span> · <code>json.Encoder</code> and <code>values.DiffCell</code><span class="badge cross">CROSS-SUBSYSTEM</span></p>
+  </article>
+  <article class="card" id="workbench" data-boundary>
+    <h3><span class="kw func">func</span>app.NewCompare<span class="badge cross">CROSS-SUBSYSTEM</span></h3>
+    <p><code>NewCompare</code> loads the count and schema overview, then opens the catalog-defined compare page with the shared workbench. A summary launch waits for explicit table inspection. The catalog defines the compare mode, initial command, filtering and layout bindings, and defaults for <code>compare.layout</code> and <code>compare.kind</code>.</p>
+    <p><code>comparisonSchema</code> and <code>newWorkbench</code><span class="badge internal">INTERNAL</span> · <code>sqlite.Compare</code>, <code>sqlite.Open</code>, and <code>presentation.HasComparisonLayout</code><span class="badge cross">CROSS-SUBSYSTEM</span></p>
+    <h3><span class="kw method">method</span>App.compareInspect<span class="badge cross">CROSS-SUBSYSTEM</span></h3>
+    <p>Dispatch selection through the existing workbench actions, panel focus, motions, and filter editor. <code>compareInspect</code> dispatches the asynchronous read for the current selection. <code>compareFinished</code> applies the result to the current request. <code>compareLayout</code> changes the projection layout, and <code>compareKind</code> triggers a new sample for the requested row kind.</p>
+    <p>App state, async effect pipeline, and <code>compareFinished</code><span class="badge internal">INTERNAL</span> · Core focus and command APIs<span class="badge type">CROSS-TYPE</span> · <code>presentation.SelectedComparison</code> and <code>sqlite.DiffTableRows</code><span class="badge cross">CROSS-SUBSYSTEM</span></p>
+  </article>
+  <article class="card" id="projection" data-boundary>
+    <h3><span class="kw func">func</span>presentation.Project<span class="badge pure">PURE</span><span class="badge cross">CROSS-SUBSYSTEM</span></h3>
+    <p>Compose the left rail, schema header, and row grid as data-driven <code>ViewNode</code> layouts using the same projector and widget renderer as the query workbench. The rail uses existing filtering and navigation. Its rows show status badges <code>+</code>, <code>−</code>, <code>~</code>, <code>=</code> and left and right counts.</p>
+    <p>The schema header renders column changes and DDL. Both <code>split</code> and <code>unified</code> use the same row values, and changed cells use theme tokens. The row kind filter can show <code>all</code>, <code>changed</code>, <code>only-left</code>, or <code>only-right</code>.</p>
+    <p><code>projectPage</code>, configured content sources, and shared focus and filter projection<span class="badge internal">INTERNAL</span> · <code>ui.ViewNode</code>, widgets, and layout traits<span class="badge cross">CROSS-SUBSYSTEM</span></p>
+  </article>
+  <article class="card" id="web" data-boundary>
+    <h3><span class="kw func">func</span>web.New<span class="badge cross">CROSS-SUBSYSTEM</span></h3>
+    <p>The local server registers <code>GET /api/diff</code> when it receives <code>CompareOptions</code>. The endpoint returns <code>values.DBDiffReport</code> for both the overview and table drill-down. Parameters <code>summary</code>, <code>table</code>, <code>kind</code>, and <code>limit</code> override launch defaults. The page loads <code>?summary=true</code> and requests <code>table</code> with <code>summary=false</code> for row details.</p>
+    <p>The same embedded page and result grid present both query results and comparison rows. The comparison config initializes layout and kind. An <code>AbortController</code> cancels superseded requests, and the server passes the request context to the engine.</p>
+    <p><code>Server.diff</code>, <code>diffQuery</code>, <code>respond</code>, and <code>fail</code><span class="badge internal">INTERNAL</span> · HTTP mux, <code>sqlite.Compare</code>, and <code>values.DBDiffReport</code><span class="badge cross">CROSS-SUBSYSTEM</span></p>
+  </article>
+</section>
+
+<section aria-labelledby="boundaries">
+  <h2 id="boundaries">Boundary Crossings Matrix</h2>
+  <article class="card" data-boundary>
+    <div id="flow-svg" aria-label="Comparison subsystem call graph">
+<svg id="comparison-subsystems" width="100%" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" class="flowchart" style="max-width: 981.516px; background-color: transparent;" viewBox="4 3.9999923706054688 981.515625 303.11151123046875" role="graphics-document document" aria-roledescription="flowchart-v2"><style>#comparison-subsystems{font-family:"trebuchet ms",verdana,arial,sans-serif;font-size:16px;fill:#ccc;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#comparison-subsystems .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#comparison-subsystems .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#comparison-subsystems .error-icon{fill:#a44141;}#comparison-subsystems .error-text{fill:#ddd;stroke:#ddd;}#comparison-subsystems .edge-thickness-normal{stroke-width:1px;}#comparison-subsystems .edge-thickness-thick{stroke-width:3.5px;}#comparison-subsystems .edge-pattern-solid{stroke-dasharray:0;}#comparison-subsystems .edge-thickness-invisible{stroke-width:0;fill:none;}#comparison-subsystems .edge-pattern-dashed{stroke-dasharray:3;}#comparison-subsystems .edge-pattern-dotted{stroke-dasharray:2;}#comparison-subsystems .marker{fill:lightgrey;stroke:lightgrey;}#comparison-subsystems .marker.cross{stroke:lightgrey;}#comparison-subsystems svg{font-family:"trebuchet ms",verdana,arial,sans-serif;font-size:16px;}#comparison-subsystems p{margin:0;}#comparison-subsystems .label{font-family:"trebuchet ms",verdana,arial,sans-serif;color:#ccc;}#comparison-subsystems .cluster-label text{fill:#F9FFFE;}#comparison-subsystems .cluster-label span{color:#F9FFFE;}#comparison-subsystems .cluster-label span p{background-color:transparent;}#comparison-subsystems .label text,#comparison-subsystems span{fill:#ccc;color:#ccc;}#comparison-subsystems .node rect,#comparison-subsystems .node circle,#comparison-subsystems .node ellipse,#comparison-subsystems .node polygon,#comparison-subsystems .node path{fill:#1f2020;stroke:#ccc;stroke-width:1px;}#comparison-subsystems .rough-node .label text,#comparison-subsystems .node .label text,#comparison-subsystems .image-shape .label,#comparison-subsystems .icon-shape .label{text-anchor:middle;}#comparison-subsystems .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#comparison-subsystems .rough-node .label,#comparison-subsystems .node .label,#comparison-subsystems .image-shape .label,#comparison-subsystems .icon-shape .label{text-align:center;}#comparison-subsystems .node.clickable{cursor:pointer;}#comparison-subsystems .root .anchor path{fill:lightgrey!important;stroke-width:0;stroke:lightgrey;}#comparison-subsystems .arrowheadPath{fill:lightgrey;}#comparison-subsystems .edgePaths .path{stroke:lightgrey;stroke-width:1px;}#comparison-subsystems .flowchart-link{stroke:lightgrey;fill:none;}#comparison-subsystems .edgeLabel{background-color:hsl(0, 0%, 34.4117647059%);text-align:center;}#comparison-subsystems .edgeLabel p{background-color:hsl(0, 0%, 34.4117647059%);}#comparison-subsystems .edgeLabel rect{opacity:0.5;background-color:hsl(0, 0%, 34.4117647059%);fill:hsl(0, 0%, 34.4117647059%);}#comparison-subsystems .labelBkg{background-color:rgba(87.75, 87.75, 87.75, 0.5);}#comparison-subsystems .cluster rect{fill:hsl(180, 1.5873015873%, 28.3529411765%);stroke:rgba(255, 255, 255, 0.25);stroke-width:1px;}#comparison-subsystems .cluster text{fill:#F9FFFE;}#comparison-subsystems .cluster span{color:#F9FFFE;}#comparison-subsystems .node .collapsed-indicator{fill:rgba(255, 255, 255, 0.25);stroke:none;opacity:0.6;}#comparison-subsystems .node .collapsed-separator{stroke:rgba(255, 255, 255, 0.25);stroke-width:0.75px;}#comparison-subsystems div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:"trebuchet ms",verdana,arial,sans-serif;font-size:12px;background:hsl(20, 1.5873015873%, 12.3529411765%);border:1px solid rgba(255, 255, 255, 0.25);border-radius:2px;pointer-events:none;z-index:100;}#comparison-subsystems .flowchartTitleText{text-anchor:middle;font-size:18px;fill:#ccc;}#comparison-subsystems rect.text{fill:none;stroke-width:0;}#comparison-subsystems .icon-shape,#comparison-subsystems .image-shape{background-color:hsl(0, 0%, 34.4117647059%);text-align:center;}#comparison-subsystems .icon-shape p,#comparison-subsystems .image-shape p{background-color:hsl(0, 0%, 34.4117647059%);padding:2px;}#comparison-subsystems .icon-shape .label rect,#comparison-subsystems .image-shape .label rect{opacity:0.5;background-color:hsl(0, 0%, 34.4117647059%);fill:hsl(0, 0%, 34.4117647059%);}#comparison-subsystems .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#comparison-subsystems .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#comparison-subsystems .node .neo-node{stroke:#ccc;}#comparison-subsystems [data-look="neo"].node rect,#comparison-subsystems [data-look="neo"].cluster rect,#comparison-subsystems [data-look="neo"].node polygon{stroke:url(#comparison-subsystems-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#comparison-subsystems [data-look="neo"].swimlane.cluster rect{filter:none;}#comparison-subsystems [data-look="neo"].node path{stroke:url(#comparison-subsystems-gradient);stroke-width:1px;}#comparison-subsystems [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#comparison-subsystems [data-look="neo"].node .neo-line path{stroke:#ccc;filter:none;}#comparison-subsystems [data-look="neo"].node circle{stroke:url(#comparison-subsystems-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#comparison-subsystems [data-look="neo"].node circle .state-start{fill:#000000;}#comparison-subsystems [data-look="neo"].icon-shape .icon{fill:url(#comparison-subsystems-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#comparison-subsystems [data-look="neo"].icon-shape .icon-neo path{stroke:url(#comparison-subsystems-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#comparison-subsystems :root{--mermaid-font-family:"trebuchet ms",verdana,arial,sans-serif;}</style><g><marker id="comparison-subsystems_flowchart-v2-pointEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"/></marker><marker id="comparison-subsystems_flowchart-v2-pointStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="4.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 5 L 10 10 L 10 0 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"/></marker><marker id="comparison-subsystems_flowchart-v2-pointEnd-margin" class="marker flowchart-v2" viewBox="0 0 11.5 14" refX="11.5" refY="7" markerUnits="userSpaceOnUse" markerWidth="10.5" markerHeight="14" orient="auto"><path d="M 0 0 L 11.5 7 L 0 14 z" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"/></marker><marker id="comparison-subsystems_flowchart-v2-pointStart-margin" class="marker flowchart-v2" viewBox="0 0 11.5 14" refX="1" refY="7" markerUnits="userSpaceOnUse" markerWidth="11.5" markerHeight="14" orient="auto"><polygon points="0,7 11.5,14 11.5,0" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"/></marker><marker id="comparison-subsystems_flowchart-v2-circleEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="11" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"/></marker><marker id="comparison-subsystems_flowchart-v2-circleStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-1" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"/></marker><marker id="comparison-subsystems_flowchart-v2-circleEnd-margin" class="marker flowchart-v2" viewBox="0 0 10 10" refY="5" refX="12.25" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"/></marker><marker id="comparison-subsystems_flowchart-v2-circleStart-margin" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-2" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"/></marker><marker id="comparison-subsystems_flowchart-v2-crossEnd" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="12" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"/></marker><marker id="comparison-subsystems_flowchart-v2-crossStart" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="-1" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"/></marker><marker id="comparison-subsystems_flowchart-v2-crossEnd-margin" class="marker cross flowchart-v2" viewBox="0 0 15 15" refX="17.7" refY="7.5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M 1,1 L 14,14 M 1,14 L 14,1" class="arrowMarkerPath" style="stroke-width: 2.5;"/></marker><marker id="comparison-subsystems_flowchart-v2-crossStart-margin" class="marker cross flowchart-v2" viewBox="0 0 15 15" refX="-3.5" refY="7.5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M 1,1 L 14,14 M 1,14 L 14,1" class="arrowMarkerPath" style="stroke-width: 2.5; stroke-dasharray: 1, 0;"/></marker><g class="root"><g class="clusters"/><g class="edges edgePaths"><path d="M381.515625,71.53717041015625L394.4445571881345,71.53717041015625Q401.515625,71.53717041015625 401.515625,78.60823822202173L401.515625,103.79943593162412Q401.515625,110.87050374348959 408.5866928118655,110.87050374348959L437.515625,110.87050374348959" id="comparison-subsystems-L_CLI_Compare_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style="stroke-dasharray: 0 0 86.00505828857422 4; stroke-dashoffset: 0;;" data-edge="true" data-et="edge" data-id="L_CLI_Compare_0" data-points="W3sieCI6MzgxLjUxNTYyNSwieSI6NzEuNTM3MTcwNDEwMTU2MjV9LHsieCI6NDAxLjUxNTYyNSwieSI6NzEuNTM3MTcwNDEwMTU2MjV9LHsieCI6NDAxLjUxNTYyNSwieSI6MTEwLjg3MDUwMzc0MzQ4OTU5fSx7IngiOjQ0MS41MTU2MjUsInkiOjExMC44NzA1MDM3NDM0ODk1OX1d" data-look="neo" marker-end="url(#comparison-subsystems_flowchart-v2-pointEnd-margin)"/><path d="M164,98.40767415364584L176.92893218813452,98.40767415364584Q184,98.40767415364584 184,91.33660634178037L184,33.608238222021726Q184,26.53717041015625 191.07106781186548,26.53717041015625L292.7578125,26.53717041015625L414.4445571881345,26.53717041015625Q421.515625,26.53717041015625 421.515625,33.608238222021726L421.515625,94.46610259829077Q421.515625,101.53717041015625 428.5866928118655,101.53717041015625L437.515625,101.53717041015625" id="comparison-subsystems-L_TUI_Compare_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style="stroke-dasharray: 0 0 405.7294921875 4; stroke-dashoffset: 0;;" data-edge="true" data-et="edge" data-id="L_TUI_Compare_0" data-points="W3sieCI6MTY0LCJ5Ijo5OC40MDc2NzQxNTM2NDU4NH0seyJ4IjoxODQsInkiOjk4LjQwNzY3NDE1MzY0NTg0fSx7IngiOjE4NCwieSI6MjYuNTM3MTcwNDEwMTU2MjV9LHsieCI6MjkyLjc1NzgxMjUsInkiOjI2LjUzNzE3MDQxMDE1NjI1fSx7IngiOjQyMS41MTU2MjUsInkiOjI2LjUzNzE3MDQxMDE1NjI1fSx7IngiOjQyMS41MTU2MjUsInkiOjEwMS41MzcxNzA0MTAxNTYyNX0seyJ4Ijo0NDEuNTE1NjI1LCJ5IjoxMDEuNTM3MTcwNDEwMTU2MjV9XQ==" data-look="neo" marker-end="url(#comparison-subsystems_flowchart-v2-pointEnd-margin)"/><path d="M164,107.74100748697917L176.92893218813452,107.74100748697917Q184,107.74100748697917 184,114.81207529884465L184,152.46610259829077Q184,159.53717041015625 191.07106781186548,159.53717041015625L200,159.53717041015625" id="comparison-subsystems-L_TUI_Drill_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style="stroke-dasharray: 0 0 78.46781921386719 4; stroke-dashoffset: 0;;" data-edge="true" data-et="edge" data-id="L_TUI_Drill_0" data-points="W3sieCI6MTY0LCJ5IjoxMDcuNzQxMDA3NDg2OTc5MTd9LHsieCI6MTg0LCJ5IjoxMDcuNzQxMDA3NDg2OTc5MTd9LHsieCI6MTg0LCJ5IjoxNTkuNTM3MTcwNDEwMTU2MjV9LHsieCI6MjA0LCJ5IjoxNTkuNTM3MTcwNDEwMTU2MjV9XQ==" data-look="neo" marker-end="url(#comparison-subsystems_flowchart-v2-pointEnd-margin)"/><path d="M381.515625,159.53717041015625L394.4445571881345,159.53717041015625Q401.515625,159.53717041015625 401.515625,152.46610259829077L401.515625,127.2749048886884Q401.515625,120.20383707682292 408.5866928118655,120.20383707682292L437.515625,120.20383707682292" id="comparison-subsystems-L_Drill_Compare_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style="stroke-dasharray: 0 0 86.00505065917969 4; stroke-dashoffset: 0;;" data-edge="true" data-et="edge" data-id="L_Drill_Compare_0" data-points="W3sieCI6MzgxLjUxNTYyNSwieSI6MTU5LjUzNzE3MDQxMDE1NjI1fSx7IngiOjQwMS41MTU2MjUsInkiOjE1OS41MzcxNzA0MTAxNTYyNX0seyJ4Ijo0MDEuNTE1NjI1LCJ5IjoxMjAuMjAzODM3MDc2ODIyOTJ9LHsieCI6NDQxLjUxNTYyNSwieSI6MTIwLjIwMzgzNzA3NjgyMjkyfV0=" data-look="neo" marker-end="url(#comparison-subsystems_flowchart-v2-pointEnd-margin)"/><path d="M381.515625,247.53717041015625L414.4445571881345,247.53717041015625Q421.515625,247.53717041015625 421.515625,240.46610259829077L421.515625,136.60823822202173Q421.515625,129.53717041015625 428.5866928118655,129.53717041015625L437.515625,129.53717041015625" id="comparison-subsystems-L_Web_Compare_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style="stroke-dasharray: 0 0 164.67172241210938 4; stroke-dashoffset: 0;;" data-edge="true" data-et="edge" data-id="L_Web_Compare_0" data-points="W3sieCI6MzgxLjUxNTYyNSwieSI6MjQ3LjUzNzE3MDQxMDE1NjI1fSx7IngiOjQyMS41MTU2MjUsInkiOjI0Ny41MzcxNzA0MTAxNTYyNX0seyJ4Ijo0MjEuNTE1NjI1LCJ5IjoxMjkuNTM3MTcwNDEwMTU2MjV9LHsieCI6NDQxLjUxNTYyNSwieSI6MTI5LjUzNzE3MDQxMDE1NjI1fV0=" data-look="neo" marker-end="url(#comparison-subsystems_flowchart-v2-pointEnd-margin)"/><path d="M593.515625,105.53717041015625L606.4445571881345,105.53717041015625Q613.515625,105.53717041015625 613.515625,98.46610259829077L613.515625,75.14540863217798Q613.515625,68.0743408203125 620.5866928118655,68.0743408203125L629.515625,68.0743408203125" id="comparison-subsystems-L_Compare_DB_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style="stroke-dasharray: 0 0 64.13455200195312 4; stroke-dashoffset: 0;;" data-edge="true" data-et="edge" data-id="L_Compare_DB_0" data-points="W3sieCI6NTkzLjUxNTYyNSwieSI6MTA1LjUzNzE3MDQxMDE1NjI1fSx7IngiOjYxMy41MTU2MjUsInkiOjEwNS41MzcxNzA0MTAxNTYyNX0seyJ4Ijo2MTMuNTE1NjI1LCJ5Ijo2OC4wNzQzNDA4MjAzMTI1fSx7IngiOjYzMy41MTU2MjUsInkiOjY4LjA3NDM0MDgyMDMxMjV9XQ==" data-look="neo" marker-end="url(#comparison-subsystems_flowchart-v2-pointEnd-margin)"/><path d="M593.515625,125.53717041015625L606.4445571881345,125.53717041015625Q613.515625,125.53717041015625 613.515625,132.60823822202173L613.515625,181.07761382875952Q613.515625,188.148681640625 620.5866928118655,188.148681640625L629.515625,188.148681640625" id="comparison-subsystems-L_Compare_Report_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style="stroke-dasharray: 0 0 89.28324890136719 4; stroke-dashoffset: 0;;" data-edge="true" data-et="edge" data-id="L_Compare_Report_0" data-points="W3sieCI6NTkzLjUxNTYyNSwieSI6MTI1LjUzNzE3MDQxMDE1NjI1fSx7IngiOjYxMy41MTU2MjUsInkiOjEyNS41MzcxNzA0MTAxNTYyNX0seyJ4Ijo2MTMuNTE1NjI1LCJ5IjoxODguMTQ4NjgxNjQwNjI1fSx7IngiOjYzMy41MTU2MjUsInkiOjE4OC4xNDg2ODE2NDA2MjV9XQ==" data-look="neo" marker-end="url(#comparison-subsystems_flowchart-v2-pointEnd-margin)"/><path d="M785.515625,183.48201497395834L798.4445571881345,183.48201497395834Q805.515625,183.48201497395834 805.515625,176.41094716209287L805.515625,158.18257904233423Q805.515625,151.11151123046875 812.5866928118655,151.11151123046875L821.515625,151.11151123046875" id="comparison-subsystems-L_Report_Output_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style="stroke-dasharray: 0 0 59.042232513427734 4; stroke-dashoffset: 0;;" data-edge="true" data-et="edge" data-id="L_Report_Output_0" data-points="W3sieCI6Nzg1LjUxNTYyNSwieSI6MTgzLjQ4MjAxNDk3Mzk1ODM0fSx7IngiOjgwNS41MTU2MjUsInkiOjE4My40ODIwMTQ5NzM5NTgzNH0seyJ4Ijo4MDUuNTE1NjI1LCJ5IjoxNTEuMTExNTExMjMwNDY4NzV9LHsieCI6ODI1LjUxNTYyNSwieSI6MTUxLjExMTUxMTIzMDQ2ODc1fV0=" data-look="neo" marker-end="url(#comparison-subsystems_flowchart-v2-pointEnd-margin)"/><path d="M785.515625,192.81534830729169L798.4445571881345,192.81534830729169Q805.515625,192.81534830729169 805.515625,199.88641611915716L805.515625,256.0404434186033Q805.515625,263.11151123046875 812.5866928118655,263.11151123046875L821.515625,263.11151123046875" id="comparison-subsystems-L_Report_Views_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style="stroke-dasharray: 0 0 96.9678726196289 4; stroke-dashoffset: 0;;" data-edge="true" data-et="edge" data-id="L_Report_Views_0" data-points="W3sieCI6Nzg1LjUxNTYyNSwieSI6MTkyLjgxNTM0ODMwNzI5MTY5fSx7IngiOjgwNS41MTU2MjUsInkiOjE5Mi44MTUzNDgzMDcyOTE2OX0seyJ4Ijo4MDUuNTE1NjI1LCJ5IjoyNjMuMTExNTExMjMwNDY4NzV9LHsieCI6ODI1LjUxNTYyNSwieSI6MjYzLjExMTUxMTIzMDQ2ODc1fV0=" data-look="neo" marker-end="url(#comparison-subsystems_flowchart-v2-pointEnd-margin)"/></g><g class="edgeLabels"/><g class="nodes"><g class="node default" id="comparison-subsystems-flowchart-CLI-0" data-look="neo" transform="translate(305.515625, 71.53717041015625)"><rect class="basic label-container" style="" x="-76" y="-24" width="152" height="48"/><g class="label" style="" transform="translate(-60, -12)"><rect/><foreignObject width="120" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table; white-space: nowrap; line-height: 1.5; max-width: 120px; text-align: center; width: 120px;"><span class="nodeLabel"><p>oden CLI</p></span></div></foreignObject></g></g><g class="node default" id="comparison-subsystems-flowchart-Compare-1" data-look="neo" transform="translate(517.515625, 115.53717041015625)"><rect class="basic label-container" style="" x="-76" y="-24" width="152" height="48"/><g class="label" style="" transform="translate(-60, -12)"><rect/><foreignObject width="120" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table; white-space: nowrap; line-height: 1.5; max-width: 120px; text-align: center; width: 120px;"><span class="nodeLabel"><p>sqlite.Compare</p></span></div></foreignObject></g></g><g class="node default" id="comparison-subsystems-flowchart-TUI-2" data-look="neo" transform="translate(88, 103.0743408203125)"><rect class="basic label-container" style="" x="-76" y="-24" width="152" height="48"/><g class="label" style="" transform="translate(-60, -12)"><rect/><foreignObject width="120" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table; white-space: nowrap; line-height: 1.5; max-width: 120px; text-align: center; width: 120px;"><span class="nodeLabel"><p>Workbench state</p></span></div></foreignObject></g></g><g class="node default" id="comparison-subsystems-flowchart-Drill-5" data-look="neo" transform="translate(292.7578125, 159.53717041015625)"><rect class="basic label-container" style="" x="-88.7578125" y="-24" width="177.515625" height="48"/><g class="label" style="" transform="translate(-72.7578125, -12)"><rect/><foreignObject width="145.515625" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table; white-space: break-spaces; line-height: 1.5; max-width: 120px; text-align: center; width: 120px;"><span class="nodeLabel"><p>sqlite.DiffTableRows</p></span></div></foreignObject></g></g><g class="node default" id="comparison-subsystems-flowchart-Web-8" data-look="neo" transform="translate(305.515625, 247.53717041015625)"><rect class="basic label-container" style="" x="-76" y="-24" width="152" height="48"/><g class="label" style="" transform="translate(-60, -12)"><rect/><foreignObject width="120" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table; white-space: nowrap; line-height: 1.5; max-width: 120px; text-align: center; width: 120px;"><span class="nodeLabel"><p>GET /api/diff</p></span></div></foreignObject></g></g><g class="node default" id="comparison-subsystems-flowchart-DB-11" data-look="neo" transform="translate(705.515625, 68.0743408203125)"><path d="M0,13.382899628252789 a72,13.382899628252789 0,0,0 144,0 a72,13.382899628252789 0,0,0 -144,0 l0,85.38289962825279 a72,13.382899628252789 0,0,0 144,0 l0,-85.38289962825279" class="basic label-container outer-path" style="" transform="translate(-72, -56.07434944237918)"/><g class="label" style="" transform="translate(-60, -14)"><rect/><foreignObject width="120" height="48"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table; white-space: break-spaces; line-height: 1.5; max-width: 120px; text-align: center; width: 120px;"><span class="nodeLabel"><p>Read-only SQLite sources</p></span></div></foreignObject></g></g><g class="node default" id="comparison-subsystems-flowchart-Report-13" data-look="neo" transform="translate(709.515625, 188.148681640625)"><rect class="basic label-container" style="" x="-76" y="-24" width="152" height="48"/><g class="label" style="" transform="translate(-60, -12)"><rect/><foreignObject width="120" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table; white-space: nowrap; line-height: 1.5; max-width: 120px; text-align: center; width: 120px;"><span class="nodeLabel"><p>DBDiffReport</p></span></div></foreignObject></g></g><g class="node default" id="comparison-subsystems-flowchart-Output-15" data-look="neo" transform="translate(901.515625, 151.11151123046875)"><rect class="basic label-container" style="" x="-76" y="-36" width="152" height="72"/><g class="label" style="" transform="translate(-60, -24)"><rect/><foreignObject width="120" height="48"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table; white-space: break-spaces; line-height: 1.5; max-width: 120px; text-align: center; width: 120px;"><span class="nodeLabel"><p>Text, Markdown, JSON</p></span></div></foreignObject></g></g><g class="node default" id="comparison-subsystems-flowchart-Views-17" data-look="neo" transform="translate(901.515625, 263.11151123046875)"><rect class="basic label-container" style="" x="-76" y="-36" width="152" height="72"/><g class="label" style="" transform="translate(-60, -24)"><rect/><foreignObject width="120" height="48"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table; white-space: break-spaces; line-height: 1.5; max-width: 120px; text-align: center; width: 120px;"><span class="nodeLabel"><p>ViewNodes and shared web grid</p></span></div></foreignObject></g></g></g></g></g><defs><filter id="comparison-subsystems-drop-shadow" height="130%" width="130%"><feDropShadow dx="4" dy="4" stdDeviation="0" flood-opacity="0.06" flood-color="#FFFFFF"/></filter></defs><defs><filter id="comparison-subsystems-drop-shadow-small" height="150%" width="150%"><feDropShadow dx="2" dy="2" stdDeviation="0" flood-opacity="0.06" flood-color="#FFFFFF"/></filter></defs><linearGradient id="comparison-subsystems-gradient" gradientUnits="objectBoundingBox" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#cccccc" stop-opacity="1"/><stop offset="100%" stop-color="hsl(180, 0%, 18.3529411765%)" stop-opacity="1"/></linearGradient></svg>
+    </div>
+    <script id="flow-source" type="text/plain">
+      flowchart LR
+        CLI["oden CLI"] --> Compare["sqlite.Compare"]
+        TUI["Workbench state"] --> Compare
+        TUI --> Drill["sqlite.DiffTableRows"]
+        Drill --> Compare
+        Web["GET /api/diff"] --> Compare
+        Compare --> DB[("Read-only SQLite sources")]
+        Compare --> Report["DBDiffReport"]
+        Report --> Output["Text, Markdown, JSON"]
+        Report --> Views["ViewNodes and shared web grid"]
+    </script>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Caller</th><th scope="col">Callee</th><th scope="col">Boundary</th><th scope="col">Contract</th></tr></thead>
+        <tbody>
+          <tr><td>CLI</td><td>oden, app, formats</td><td><span class="badge cross">CROSS-SUBSYSTEM</span></td><td>Dispatch and output</td></tr>
+          <tr><td>CLI, TUI, web</td><td>sqlite</td><td><span class="badge cross">CROSS-SUBSYSTEM</span></td><td>Compare and drill down</td></tr>
+          <tr><td>sqlite</td><td>SQLite driver</td><td><span class="badge cross">CROSS-SUBSYSTEM</span></td><td>Read-only transactions</td></tr>
+          <tr><td>App</td><td>Workbench focus state</td><td><span class="badge type">CROSS-TYPE</span></td><td>Existing focus methods</td></tr>
+          <tr><td>App</td><td>catalog, presentation</td><td><span class="badge cross">CROSS-SUBSYSTEM</span></td><td>Configured scope and layout</td></tr>
+          <tr><td>presentation</td><td>ochazuke</td><td><span class="badge cross">CROSS-SUBSYSTEM</span></td><td>ViewNodes, traits, theme</td></tr>
+          <tr><td>web</td><td>values</td><td><span class="badge cross">CROSS-SUBSYSTEM</span></td><td>Shared report payload</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </article>
+  <article class="card" id="verification">
+    <h3>Verification</h3>
+    <ul>
+      <li>Engine fixtures cover schema changes, views and indexes, ordinary and composite keys, rowid and multiset fallbacks, WAL visibility, and bounded sampling with exact totals.</li>
+      <li>Surface tests cover oden flags, JSON and Markdown, workbench projection, focus, filtering and layout changes, and web response parity.</li>
+      <li>Check Go formatting, vet, tests, dependency boundaries, and file hygiene before the Neon review handoff.</li>
+    </ul>
+  </article>
+</section>
+</main>
+<script>
+const cards = [...document.querySelectorAll(".card")];
+const filter = document.getElementById("filter");
+const highlight = document.getElementById("highlight");
+const boundary = document.getElementById("boundary");
+const count = document.getElementById("count");
+const term = input => input.value.trim().toLowerCase();
+
+function updateCards() {
+  let visible = 0;
+  for (const card of cards) {
+    const content = card.textContent.toLowerCase();
+    const crosses = card.hasAttribute("data-boundary");
+    card.hidden = (boundary.getAttribute("aria-pressed") === "true" && !crosses) || !content.includes(term(filter));
+    card.classList.toggle("highlighted", term(highlight) !== "" && content.includes(term(highlight)));
+    if (!card.hidden) visible++;
+  }
+  count.value = `${visible} of ${cards.length} cards`;
+}
+
+filter.addEventListener("input", updateCards);
+highlight.addEventListener("input", updateCards);
+boundary.addEventListener("click", () => {
+  boundary.setAttribute("aria-pressed", String(boundary.getAttribute("aria-pressed") !== "true"));
+  updateCards();
+});
+document.getElementById("reset").addEventListener("click", () => {
+  filter.value = "";
+  highlight.value = "";
+  boundary.setAttribute("aria-pressed", "false");
+  updateCards();
+});
+document.querySelectorAll("a[href^='#']").forEach(link => {
+  link.addEventListener("click", () => {
+    const target = document.getElementById(link.hash.slice(1));
+    if (target && target.hidden) document.getElementById("reset").click();
+  });
+});
+updateCards();
+</script>
+</body>
+</html>

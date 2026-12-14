@@ -8,22 +8,61 @@
 :root{color-scheme:dark;--bg:#090d17;--panel:#111827;--raised:#192338;--border:#2a3750;--text:#e4edf9;--muted:#8fa2bc;--cyan:#57d9f5;--green:#75e6b1;--purple:#b6a0ff;--danger:#ff9baf;--shadow:#0008;--focus:#edcb78;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
 [data-theme=light]{color-scheme:light;--bg:#f1f5fb;--panel:#fff;--raised:#eaf0fa;--border:#c5d2e5;--text:#18283e;--muted:#576a84;--cyan:#007a93;--green:#087444;--purple:#6540ba;--danger:#b41d40;--shadow:#24375222;--focus:#925e00}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,sans-serif}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;background:var(--raised);border:1px solid var(--border);padding:7px 11px;border-radius:7px}button:hover{border-color:var(--cyan)}button:disabled{opacity:.5;cursor:wait}button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}input,select,textarea{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:8px}input[type=checkbox]{accent-color:var(--cyan)}.primary{background:var(--cyan);color:var(--bg);border-color:var(--cyan);font-weight:750}.brand{font-size:18px;font-weight:750;letter-spacing:-.5px}.brand b{color:var(--cyan)}.eyebrow{color:var(--muted);font:11px var(--mono);letter-spacing:1.5px;text-transform:uppercase}.topbar{height:65px;display:flex;align-items:center;justify-content:space-between;gap:15px;padding:0 22px;border-bottom:1px solid var(--border);background:var(--panel)}.topbar .identity{display:flex;align-items:center;gap:20px}.status{font:11px var(--mono);color:var(--green)}.layout{display:grid;grid-template-columns:275px minmax(0,1fr);height:calc(100vh - 65px)}.sidebar{background:var(--panel);border-right:1px solid var(--border);overflow:auto;padding:20px 14px}.sidebar h2,.section-head h2{font-size:13px;font-weight:650;margin:0}.sidebar-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}.path{font:11px var(--mono);color:var(--muted);overflow-wrap:anywhere;margin:10px 0 20px}.tree-group{margin-bottom:22px}.tree-group h3{font:11px var(--mono);letter-spacing:1px;text-transform:uppercase;color:var(--muted)}details{margin:5px 0}summary{cursor:pointer;display:flex;align-items:center;gap:5px;padding:3px 0}summary:before{content:'›';font-size:18px;color:var(--muted)}details[open]>summary:before{content:'⌄'}summary button{border:0;background:none;padding:3px;text-align:left;font:12px var(--mono);flex:1}.count,.badge{font:10px var(--mono);color:var(--muted)}.badge{border:1px solid var(--border);border-radius:4px;padding:1px 4px}.pk{color:var(--focus)}.fk{color:var(--purple)}.column{display:flex;align-items:center;gap:4px;width:100%;border:0;background:none;padding:6px 4px 6px 20px;font:11px var(--mono);text-align:left}.column .name{flex:1;overflow-wrap:anywhere}.schema-sql{font:10px var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted);padding:7px}.index-entry{font:11px var(--mono);padding:8px 0;border-bottom:1px solid var(--border)}main{display:flex;flex-direction:column;min-width:0;min-height:0}.composer{padding:23px 26px 18px;border-bottom:1px solid var(--border)}.section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px}.section-head h1{font-size:20px;letter-spacing:-.5px;margin:0}.actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.muted{color:var(--muted)}.querybar{display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:10px;padding:8px;background:var(--panel)}.querybar:focus-within{border-color:var(--cyan)}.trigger{font:700 16px var(--mono);color:var(--cyan);padding:5px 12px}.querybar input{border:0;flex:1;min-width:100px;background:none;padding:6px;outline:none}.chips{display:flex;flex-wrap:wrap;gap:6px;min-height:40px;padding:12px 0}.chip{display:flex;align-items:center;gap:6px;max-width:100%;border:1px solid var(--border);background:var(--raised);border-radius:6px;padding:3px 6px 3px 10px;font:11px var(--mono)}.chip span{overflow-wrap:anywhere;white-space:pre-wrap;max-height:70px;overflow:auto}.chip[data-prefix="@"]{color:var(--cyan)}.chip[data-prefix="#"]{color:var(--green)}.chip[data-prefix="/"]{color:var(--purple)}.chip button{border:0;background:none;padding:1px 4px;color:var(--muted)}.preview-head{display:flex;align-items:center;justify-content:space-between;margin:5px 0 8px;font-size:12px}.sql{margin:0;padding:14px;background:var(--panel);border:1px solid var(--border);border-radius:9px;white-space:pre-wrap;overflow:auto;min-height:85px;max-height:180px;font:12px/1.7 var(--mono);color:var(--green)}textarea.sql{width:100%;resize:vertical;max-height:400px}.runbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:13px}.runbar label{font-size:12px;color:var(--muted)}.hint{font-size:11px;color:var(--muted)}.result-panel{padding:18px 26px 0;display:flex;flex-direction:column;flex:1;min-height:0}.results{overflow:auto;flex:1;border:1px solid var(--border);border-radius:9px 9px 0 0;background:var(--panel)}table{border-collapse:separate;border-spacing:0;width:100%;font:12px var(--mono)}th{position:sticky;top:0;background:var(--raised);z-index:1;text-align:left;border-bottom:1px solid var(--border);padding:0}th button{display:block;width:100%;text-align:left;border:0;border-radius:0;background:var(--raised);padding:12px 14px}th small{display:block;font-size:9px;color:var(--muted);margin-top:4px}td{padding:11px 14px;border-bottom:1px solid var(--border);max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}tbody tr{cursor:pointer}tbody tr:hover{background:var(--raised)}.null{color:var(--muted);font-style:italic}.empty{display:grid;place-content:center;min-height:180px;text-align:center;color:var(--muted)}.empty strong{font-size:17px;color:var(--text);font-weight:500}.empty p{max-width:380px;font-size:12px}.error{background:var(--panel);border:1px solid var(--danger);border-radius:8px;color:var(--danger);padding:9px 12px;margin-bottom:10px;white-space:pre-wrap;overflow-wrap:anywhere}.footnote{font:10px var(--mono);color:var(--muted);padding:9px 0}dialog{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:14px;box-shadow:0 22px 90px var(--shadow);padding:22px;width:min(620px,94vw);max-height:85vh}dialog::backdrop{background:var(--shadow);backdrop-filter:blur(4px)}dialog h2{margin:0;font-size:17px}dialog .dialog-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}.wizard-subtitle{color:var(--muted);font-size:12px;margin:0 0 15px}.wizard-search{width:100%;margin-bottom:12px}.options{max-height:42vh;overflow:auto;display:flex;flex-direction:column;gap:4px;min-height:40px}.option{display:flex;align-items:center;gap:10px;text-align:left;padding:10px;border:1px solid var(--border);border-radius:7px;background:var(--bg);cursor:pointer}.option:has(input:checked){border-color:var(--cyan);background:var(--raised)}.option .label{font:12px var(--mono);overflow-wrap:anywhere}.option small{display:block;font:10px var(--mono);color:var(--muted);margin-top:3px}.dialog-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px}.custom{display:flex;gap:8px;margin-top:12px}.custom input{min-width:0;flex:1}.drawer{margin:0 0 0 auto;height:100vh;max-height:100vh;border-radius:0;width:min(520px,96vw)}.detail{padding:14px 0;border-bottom:1px solid var(--border)}.detail dt{font:11px var(--mono);color:var(--cyan);margin-bottom:8px}.detail dd{margin:0;font:12px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}[hidden]{display:none!important}@media(max-width:800px){.layout{grid-template-columns:210px minmax(0,1fr)}.composer,.result-panel{padding:15px}.topbar{padding:0 15px}.topbar .eyebrow{display:none}.runbar{align-items:flex-start}.hint{display:none}}@media(max-width:580px){.layout{display:flex;flex-direction:column;height:auto;min-height:calc(100vh - 65px)}.sidebar{max-height:250px;border-bottom:1px solid var(--border)}main{min-height:70vh}.results{min-height:250px}.section-head{align-items:flex-start}.topbar .identity{gap:10px}}
+
+.schema-search{margin:0 12px 12px;width:calc(100% - 24px)}
+[data-compare-layout]:not([data-compare-layout=""]) .path{white-space:pre-wrap}
+[data-compare-layout]:not([data-compare-layout=""]) #timing{display:inline}
+.compare-table{display:flex;width:100%;align-items:center;gap:8px;text-align:left;margin:3px 0}
+.compare-table .name{flex:1;min-width:0;overflow-wrap:anywhere}
+.compare-table[aria-current=true]{border-color:var(--cyan);background:var(--raised)}
+.compare-table .badge,.diff-kind{font-weight:650}
+[data-diff-status=only-left]{color:var(--danger)}
+[data-diff-status=only-right]{color:var(--green)}
+[data-diff-status=changed],[data-diff-status=schema-changed],[data-diff-status=data-changed]{color:var(--focus)}
+[data-diff-status=equal]{color:var(--muted)}
+.diff-cell[data-diff-status=changed]{background:var(--raised);box-shadow:inset 2px 0 var(--focus)}
+.result-panel [data-static-column]{padding:12px 14px}
+.compare-fields{display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:12px}
+.compare-fields label{display:flex;align-items:center;gap:6px}
+.comparison-schema{max-height:31vh;overflow:auto}
+.comparison-schema ul{padding-left:1.5rem}
+.ddl-sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+[data-compare-layout=unified] .ddl-sides{grid-template-columns:1fr}
+.ddl-sides figure{margin:5px 0}
+.ddl-sides figcaption{color:var(--muted);font-size:12px;margin-bottom:4px}
+.ddl-sides .sql{min-height:0}
+@media(max-width:580px){.ddl-sides{grid-template-columns:1fr}}
 </style>
 </head>
-<body>
+<body data-compare-layout="{{.CompareLayout}}" data-compare-summary="{{.CompareSummary}}" data-compare-kind="{{.CompareKind}}">
 <header class="topbar"><div class="identity"><div class="brand"><b>o</b>-sqlite</div><div class="eyebrow">Neon Workbench</div><span class="status" id="mode">LOCAL</span></div><button id="theme" aria-label="Switch color theme">☀ Light</button></header>
 <div class="layout">
-<aside class="sidebar" aria-label="Schema explorer"><div class="sidebar-head"><h2>Schema explorer</h2><button id="refresh" aria-label="Refresh schema">↻</button></div><div class="path" id="path">Connecting…</div><div id="schema"></div></aside>
+<aside class="sidebar" aria-labelledby="schema-title"><div class="sidebar-head"><h2 id="schema-title">Schema explorer</h2><button id="refresh" aria-label="Refresh schema">↻</button></div><div class="path" id="path">Connecting…</div><input type="search" class="schema-search" id="schema-search" aria-label="Filter tables" placeholder="Filter tables" hidden><div id="schema"></div></aside>
 <main>
-<section class="composer" aria-label="Query builder"><div class="section-head"><div><div class="eyebrow">Compose · inspect · explore</div><h1>Your data, in focus.</h1></div></div>
+<section class="composer" aria-labelledby="workbench-title"><div class="section-head"><div><div class="eyebrow" id="workbench-kicker">Compose · inspect · explore</div><h1 id="workbench-title">Your data, in focus.</h1></div></div>
 <div id="error" class="error" role="alert" hidden></div>
+<div id="query-controls">
 <div class="querybar"><button class="trigger" data-trigger="@" title="Add tables">@</button><button class="trigger" data-trigger="#" title="Add columns">#</button><button class="trigger" data-trigger="/" title="Add a clause">/</button><label class="sr-only" for="prefix">Prefix query bar</label><input id="prefix" placeholder="Type @table, #column, or /clause" autocomplete="off"><span class="hint">Build in any order</span></div>
 <div id="chips" class="chips"></div>
 <div class="preview-head"><span class="eyebrow">SQL preview</span><label><input type="checkbox" id="raw"> Raw SQL</label></div>
 <pre id="preview" class="sql">Choose a table or column to begin.</pre><label class="sr-only" for="editor">Raw SQL editor</label><textarea id="editor" class="sql" spellcheck="false" hidden></textarea>
 <div class="runbar"><div class="actions"><button id="run" class="primary">▶ Run query</button><span class="hint">⌘ / Ctrl + Enter</span><label><input type="checkbox" id="autorun"> Auto-run</label></div><div class="actions"><label for="maxrows">Row cap</label><input id="maxrows" type="number" value="200" min="0" title="0 returns all rows" style="width:85px"><button id="copy">Copy SQL</button></div></div>
+</div>
+<div id="compare-controls" hidden>
+  <div class="compare-fields">
+    <label>Layout <select id="compare-layout">
+      <option value="split" data-columns='[{"prefix":"Left · ","sides":["left"]},{"prefix":"Right · ","sides":["right"]}]'>Split</option>
+      <option value="unified" data-columns='[{"sides":["left","right"]}]'>Unified</option>
+    </select></label>
+    <label>Rows <select id="compare-row-kind">
+      <option value="all">All differences</option><option value="changed">Changed</option>
+      <option value="only-left">Only left</option><option value="only-right">Only right</option>
+    </select></label>
+  </div>
+  <div id="comparison-schema" class="comparison-schema"></div>
+</div>
 </section>
-<section class="result-panel" aria-label="Query results"><div class="section-head"><div><h2>Results <span id="result-count" class="muted"></span></h2><span id="timing" class="hint">Run a query to explore its rows</span></div><div class="actions"><button data-export="csv">CSV ↓</button><button data-export="json">JSON ↓</button><button data-export="markdown">Markdown ↓</button></div></div><div id="results" class="results"><div class="empty"><strong>A little curiosity goes a long way.</strong><p>Choose a table on the left, add columns or clauses above, then run your query.</p></div></div><div class="footnote">Click a column header to sort displayed rows · Click a row to inspect every value</div></section>
+<section class="result-panel" aria-labelledby="result-title"><div class="section-head"><div><h2><span id="result-title">Results</span> <span id="result-count" class="muted"></span></h2><span id="timing" class="hint" role="status">Run a query to explore its rows</span></div><div class="actions" id="query-exports"><button data-export="csv">CSV ↓</button><button data-export="json">JSON ↓</button><button data-export="markdown">Markdown ↓</button></div></div><div id="results" class="results"><div class="empty"><strong>A little curiosity goes a long way.</strong><p>Choose a table on the left, add columns or clauses above, then run your query.</p></div></div><div id="result-footnote" class="footnote">Click a column header to sort displayed rows · Click a row to inspect every value</div></section>
 </main></div>
 <dialog id="wizard"><div class="dialog-head"><h2 id="wizard-title"></h2><button id="wizard-close" aria-label="Close query wizard">×</button></div><p class="wizard-subtitle" id="wizard-subtitle"></p><div id="wizard-error" class="error" role="alert" hidden></div><label class="sr-only" for="wizard-search">Filter options</label><input id="wizard-search" class="wizard-search" type="search" autocomplete="off" placeholder="Search…"><div class="options" id="options"></div><div class="custom" id="custom" hidden><label class="sr-only" for="custom-value">Custom value</label><input id="custom-value" placeholder="Enter a value"><button id="custom-add">Add value</button></div><div class="dialog-footer"><button id="wizard-back">Back</button><span id="selection-count" class="hint"></span><button id="wizard-next" class="primary">Continue</button></div></dialog>
 <dialog id="inspector" class="drawer"><div class="dialog-head"><h2>Row detail</h2><button id="inspector-close" aria-label="Close row detail">×</button></div><p class="wizard-subtitle" id="row-position"></p><dl id="details"></dl></dialog>
@@ -52,7 +91,13 @@ function node(tag,text,className){const el=document.createElement(tag);if(text!=
 function button(text,fn,className){const el=node('button',text,className);el.type='button';el.addEventListener('click',()=>guard(fn));return el;}
 function error(err){const target=$($('wizard').open?'wizard-error':'error');target.textContent=err.message||String(err);target.hidden=false;}
 function guard(fn){Promise.resolve().then(fn).catch(error);}
-async function api(path,body){const response=await fetch(path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const data=await response.json();if(!response.ok)throw new Error(data.error||response.statusText);return data;}
+async function api(path, body, signal) {
+  const request = body === undefined ? {} : {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)};
+  const response = await fetch(path, {...request, signal});
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || response.statusText);
+  return data;
+}
 function allTables(){return [...(state.schema?.tables||[]),...(state.schema?.views||[])];}
 function columns(scoped=true){const tables=allTables().filter(t=>!scoped||!state.active.length||state.active.includes(t.name));return tables.flatMap(t=>(t.columns||[]).map(c=>({label:t.name+'.'+c.name,detail:c.type,value:{table:t.name,column:c.name}})));}
 function tableOptions(){return allTables().map(t=>({label:t.name,detail:t.kind+' · '+t.rowCount+' rows',value:t.name}));}
@@ -63,9 +108,360 @@ function mutate(action,auto=true){const job=editQueue.then(async()=>{const data=
 async function syncRaw(){clearTimeout(rawTimer);if($('raw').checked&&$('editor').value!==state.spec.rawSQL)await mutate({type:'setRawSQL',sql:$('editor').value},false);await editQueue;}
 function requestQuery(){const maxRows=Number($('maxrows').value);if(!Number.isInteger(maxRows)||maxRows<0)throw new Error('Row cap must be a nonnegative integer.');return {spec:state.spec,params:state.params,maxRows};}
 async function runQuery(){await syncRaw();const sequence=++querySequence, revision=state.revision;$('run').disabled=true;try{const result=await api('/api/query',requestQuery());if(sequence!==querySequence||revision!==state.revision)return;if(result.error)throw new Error(result.error);state.result=result;state.sort=null;renderResults();$('error').hidden=true;}finally{if(sequence===querySequence)$('run').disabled=false;}}
-function cellText(value){return value===null?'NULL':typeof value==='object'?JSON.stringify(value):String(value);}
-function renderResults(){const result=state.result;const root=$('results');root.replaceChildren();$('result-count').textContent='· '+(result.rows||[]).length.toLocaleString()+' rows';$('timing').textContent=result.elapsedMs.toFixed(2)+' ms'+(result.truncated?' · Truncated; raise Row cap or set 0 for all rows':'');if(!(result.columns||[]).length){const empty=node('div',undefined,'empty');empty.append(node('strong','Query completed'),node('p','This statement returned no columns.'));root.append(empty);return;}const table=node('table'),thead=node('thead'),heading=node('tr');result.columns.forEach((name,index)=>{const th=node('th');const b=button(name+(state.sort?.index===index?(state.sort.desc?' ↓':' ↑'):''),()=>{state.sort={index,desc:state.sort?.index===index?!state.sort.desc:false};renderResults();});b.append(node('small',result.columnTypes[index]||'ANY'));th.append(b);heading.append(th);});thead.append(heading);table.append(thead);const rows=(result.rows||[]).map((row,index)=>({row,index}));if(state.sort){const {index,desc}=state.sort;rows.sort((a,b)=>{const x=a.row[index],y=b.row[index];let comparison=x===y?0:x===null?-1:y===null?1:typeof x==='number'&&typeof y==='number'?x-y:cellText(x).localeCompare(cellText(y),undefined,{numeric:true});return desc?-comparison:comparison;});}const tbody=node('tbody');for(const {row,index} of rows){const tr=node('tr');tr.tabIndex=0;tr.setAttribute('aria-label','Inspect row '+(index+1));tr.addEventListener('click',()=>inspectRow(row,index));tr.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();inspectRow(row,index);}});for(const value of row){const td=node('td',cellText(value),value===null?'null':'');td.title=cellText(value);tr.append(td);}tbody.append(tr);}table.append(tbody);root.append(table);}
-function inspectRow(row,index){$('row-position').textContent='Row '+(index+1)+' · '+row.length+' values';const list=$('details');list.replaceChildren();row.forEach((value,i)=>{const entry=node('div',undefined,'detail');entry.append(node('dt',(i+1)+'. '+state.result.columns[i]+' · '+(state.result.columnTypes[i]||'ANY')),node('dd',cellText(value)));list.append(entry);});$('inspector').showModal();}
+function cellText(value) {
+  if (value === null) return 'NULL';
+  if (value && typeof value === 'object' && Object.hasOwn(value, 'sqliteType')) {
+    if (value.sqliteType === 'blob-base64') return 'BLOB (base64) ' + value.value;
+    if (value.sqliteType === 'text-base64') return 'TEXT (base64) ' + value.value;
+    return value.value;
+  }
+  return typeof value === 'object' ? JSON.stringify(value) : String(value);
+}
+
+function renderGrid(root, columns, rows, inspect) {
+  const table = node('table'), thead = node('thead'), heading = node('tr');
+  for (const column of columns) {
+    const th = node('th');
+    th.scope = 'col';
+    if (column.sort) {
+      const label = button(column.title, column.sort);
+      label.append(node('small', column.type));
+      th.append(label);
+    } else {
+      th.dataset.staticColumn = '';
+      th.textContent = column.title;
+    }
+    heading.append(th);
+  }
+  thead.append(heading);
+  table.append(thead);
+  const tbody = node('tbody');
+  for (const [index, row] of rows.entries()) {
+    const tr = node('tr');
+    tr.tabIndex = 0;
+    tr.setAttribute('aria-label', row.label || 'Inspect row ' + (index + 1));
+    tr.addEventListener('click', () => inspect(row));
+    tr.addEventListener('keydown', event => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        inspect(row);
+      }
+    });
+    for (const cell of row.cells) {
+      const td = node('td', cell.text, cell.className);
+      if (cell.status) td.dataset.diffStatus = cell.status;
+      td.title = cell.text;
+      tr.append(td);
+    }
+    tbody.append(tr);
+  }
+  table.append(tbody);
+  root.replaceChildren(table);
+}
+
+function showResultMessage(title, detail = '') {
+  const empty = node('div', undefined, 'empty');
+  empty.append(node('strong', title), node('p', detail));
+  $('results').replaceChildren(empty);
+}
+
+function renderResults() {
+  const result = state.result;
+  $('result-count').textContent = '· ' + (result.rows || []).length.toLocaleString() + ' rows';
+  $('timing').textContent = result.elapsedMs.toFixed(2) + ' ms' + (result.truncated ? ' · Truncated; raise Row cap or set 0 for all rows' : '');
+  if (!(result.columns || []).length) {
+    showResultMessage('Query completed', 'This statement returned no columns.');
+    return;
+  }
+  const columns = result.columns.map((name, index) => ({
+    title: name + (state.sort?.index === index ? (state.sort.desc ? ' ↓' : ' ↑') : ''),
+    type: result.columnTypes[index] || 'ANY',
+    sort() {
+      state.sort = {index, desc: state.sort?.index === index && !state.sort.desc};
+      renderResults();
+    },
+  }));
+  const rows = (result.rows || []).map((row, index) => ({
+    row, index, label: 'Inspect row ' + (index + 1),
+    cells: row.map(value => ({text: cellText(value), className: value === null ? 'null' : ''})),
+  }));
+  if (state.sort) {
+    const {index, desc} = state.sort;
+    rows.sort((a, b) => {
+      const x = a.row[index], y = b.row[index];
+      const comparison = x === y ? 0 : x === null ? -1 : y === null ? 1 :
+        typeof x === 'number' && typeof y === 'number' ? x - y :
+        cellText(x).localeCompare(cellText(y), undefined, {numeric:true});
+      return desc ? -comparison : comparison;
+    });
+  }
+  renderGrid($('results'), columns, rows, ({row, index}) => inspectRow(row, index));
+}
+
+function showRowDetails(summary, entries) {
+  $('row-position').textContent = summary;
+  const list = $('details');
+  list.replaceChildren();
+  for (const {label, value} of entries) {
+    const entry = node('div', undefined, 'detail');
+    entry.append(node('dt', label), node('dd', value));
+    list.append(entry);
+  }
+  $('inspector').showModal();
+}
+
+function inspectRow(row, index) {
+  const entries = row.map((value, i) => ({
+    label: (i + 1) + '. ' + state.result.columns[i] + ' · ' + (state.result.columnTypes[i] || 'ANY'),
+    value: cellText(value),
+  }));
+  showRowDetails('Row ' + (index + 1) + ' · ' + row.length + ' values', entries);
+}
+
+const diffStatuses = {
+  'only-left': ['−', 'Only left'],
+  'only-right': ['+', 'Only right'],
+  'schema-changed': ['~', 'Schema changed'],
+  'data-changed': ['~', 'Data changed'],
+  'changed': ['~', 'Changed'],
+  'equal': ['=', 'Equal'],
+};
+const comparison = {tables: [], selected: null, table: null, controller: null};
+const formatCount = count => count.toLocaleString();
+
+async function compareRequest(params) {
+  comparison.controller?.abort();
+  const controller = new AbortController();
+  comparison.controller = controller;
+  try {
+    const report = await api('/api/diff?' + new URLSearchParams(params), undefined, controller.signal);
+    return controller.signal.aborted ? null : report;
+  } catch (err) {
+    if (controller.signal.aborted) return null;
+    throw err;
+  }
+}
+
+async function loadComparison() {
+  $('error').hidden = true;
+  const report = await compareRequest({summary: 'true'});
+  if (!report) return;
+  comparison.tables = report.tables || [];
+  $('path').textContent = 'Left: ' + report.leftPath + '\nRight: ' + report.rightPath;
+  const selected = comparison.tables.find(table => table.name === comparison.selected) ||
+    (document.body.dataset.compareSummary === 'true' ? null : comparison.tables[0]);
+  comparison.selected = selected?.name ?? null;
+  renderComparisonRail();
+  if (selected) await loadComparisonTable(selected.name);
+  else {
+    $('comparison-schema').replaceChildren();
+    $('result-count').textContent = '';
+    $('timing').textContent = '';
+    showResultMessage(comparison.tables.length ? 'Select a table to compare its rows' : 'No tables or views to compare');
+  }
+}
+
+function renderComparisonRail() {
+  const root = $('schema');
+  const query = $('schema-search').value.trim().toLowerCase();
+  const tables = comparison.tables.filter(table => table.name.toLowerCase().includes(query));
+  root.replaceChildren();
+  for (const table of tables) {
+    const row = button('', () => loadComparisonTable(table.name), 'compare-table');
+    row.dataset.name = table.name;
+    row.setAttribute('aria-current', String(table.name === comparison.selected));
+    row.append(node('span', table.name, 'name'), railBadge(table),
+      node('span', formatCount(table.leftRowCount) + ' → ' + formatCount(table.rightRowCount), 'count'));
+    root.append(row);
+  }
+  if (!tables.length) root.append(node('p', 'No matching tables or views.', 'path muted'));
+}
+
+function railBadge(table) {
+  const [symbol, title] = diffStatuses[table.status] || ['?', table.status];
+  const badge = node('span', symbol, 'badge');
+  badge.dataset.diffStatus = table.status;
+  badge.title = table.status === 'equal' && !table.rowsCompared ? 'Equal schema and counts' : title;
+  badge.setAttribute('aria-label', badge.title);
+  return badge;
+}
+
+async function loadComparisonTable(name) {
+  comparison.selected = name;
+  comparison.table = null;
+  $('error').hidden = true;
+  for (const item of $('schema').querySelectorAll('.compare-table')) {
+    item.setAttribute('aria-current', String(item.dataset.name === name));
+  }
+  $('result-count').textContent = '';
+  $('timing').textContent = 'Comparing ' + name + '…';
+  showResultMessage('Comparing ' + name + '…');
+  const overview = comparison.tables.find(table => table.name === name);
+  if (overview) renderComparisonSchema(overview);
+  const report = await compareRequest({table: name, summary: 'false', kind: $('compare-row-kind').value});
+  if (!report || comparison.selected !== name) return;
+  const [table] = report.tables || [];
+  if (!table) return;
+  comparison.table = table;
+  comparison.tables = comparison.tables.map(item => item.name === name ? table : item);
+  const selected = [...$('schema').querySelectorAll('.compare-table')].find(item => item.dataset.name === name);
+  selected?.querySelector('.badge')?.replaceWith(railBadge(table));
+  renderComparisonSchema(table);
+  renderComparisonRows(table);
+}
+
+function columnDescription(column) {
+  return [
+    column.type || 'ANY',
+    column.primaryKey ? 'PRIMARY KEY' : '',
+    column.notNull ? 'NOT NULL' : '',
+    column.defaultValue ? 'DEFAULT ' + column.defaultValue : '',
+  ].filter(Boolean).join(' ');
+}
+
+function renderComparisonSchema(table) {
+  const schema = table.schemaDiff || {};
+  const root = $('comparison-schema');
+  const heading = node('h2', table.name + ' · Schema');
+  const changes = node('ul');
+  for (const [label, list] of [
+    ['Columns added', schema.columnsAdded], ['Columns removed', schema.columnsRemoved],
+    ['Indexes added', schema.indexesAdded], ['Indexes removed', schema.indexesRemoved],
+    ['Indexes changed', schema.indexesChanged],
+  ]) {
+    if (list?.length) changes.append(node('li', label + ': ' + list.join(', ')));
+  }
+  for (const change of schema.columnChanges || []) {
+    changes.append(node('li', change.name + ': ' + columnDescription(change.left) + ' → ' + columnDescription(change.right)));
+  }
+  root.replaceChildren(heading);
+  if (changes.children.length) root.append(changes);
+  if (schema.leftSQL === schema.rightSQL && !changes.children.length) {
+    root.append(node('p', 'No schema differences.', 'muted'));
+    return;
+  }
+  root.append(ddlPanel('Definition', schema.leftSQL, schema.rightSQL));
+  for (const change of schema.indexChanges || []) {
+    root.append(ddlPanel(change.name, change.leftSQL, change.rightSQL));
+  }
+}
+
+function ddlPanel(title, left, right) {
+  const details = node('details');
+  details.open = true;
+  const sides = node('div', undefined, 'ddl-sides');
+  for (const [label, sql] of [['Left', left], ['Right', right]]) {
+    const side = node('figure');
+    side.append(node('figcaption', label), node('pre', sql || '—', 'sql'));
+    sides.append(side);
+  }
+  details.append(node('summary', title), sides);
+  return details;
+}
+
+function sqliteName(name) {
+  return name.replace(/[A-Z]/g, letter => letter.toLowerCase());
+}
+
+function rowSide(side) {
+  return new Map(Object.entries(side || {}).map(([name, value]) => [sqliteName(name), value]));
+}
+
+function rowCell(side, column) {
+  return side.has(column) ? cellText(side.get(column)) : '—';
+}
+
+function rowKey(row) {
+  return (row.key || []).map(cellText).join(' · ') || '—';
+}
+
+function comparisonCell(row, column) {
+  const sides = column.sides.length === 1 ? column.sides : column.sides.filter(side => row[side] != null);
+  const cells = sides.map(side => rowCell(row.sideCells[side], column.key));
+  return row.changedCells.has(column.key) ? cells.join(' → ') : cells.at(-1) ?? '—';
+}
+
+function renderComparisonRows(table) {
+  const rows = table.sampleRows || [];
+  $('result-count').textContent = '· ' + formatCount(rows.length) + ' shown';
+  $('timing').textContent = table.rowsCompared
+    ? [formatCount(table.rowsOnlyLeft) + ' only left', formatCount(table.rowsOnlyRight) + ' only right',
+       formatCount(table.rowsChanged) + ' changed', table.truncated ? 'sample truncated' : ''].filter(Boolean).join(' · ')
+    : 'Schema and row counts only';
+  if (!rows.length) {
+    showResultMessage(table.rowsCompared ? 'No matching row differences' : 'No row comparison for this object');
+    return;
+  }
+  const originalNames = new Map();
+  for (const row of rows) {
+    for (const side of [row.left, row.right]) {
+      for (const name of Object.keys(side || {})) {
+        const key = sqliteName(name);
+        if (!originalNames.has(key)) originalNames.set(key, name);
+      }
+    }
+  }
+  const fields = [...originalNames.values()].sort();
+  const parts = JSON.parse($('compare-layout').selectedOptions[0].dataset.columns);
+  const columns = fields.flatMap(name => parts.map(part => ({
+    title: (part.prefix || '') + name, key: sqliteName(name), sides: part.sides,
+  })));
+  const grid = rows.map(sample => {
+    const row = {
+      ...sample, sideCells: {left: rowSide(sample.left), right: rowSide(sample.right)},
+      changedCells: new Set((sample.changedCols || []).map(sqliteName)),
+    };
+    return {
+      row,
+      label: 'Inspect ' + diffStatuses[row.kind][1] + ' row ' + rowKey(row),
+      cells: [
+        {text: diffStatuses[row.kind][1], status: row.kind, className: 'diff-kind'},
+        {text: rowKey(row)},
+        ...columns.map(column => ({
+          text: comparisonCell(row, column), className:'diff-cell',
+          status: row.changedCells.has(column.key) ? 'changed' : '',
+        })),
+      ],
+    };
+  });
+  renderGrid($('results'), [{title:'Change'}, {title:'Key'}, ...columns], grid, ({row}) => {
+    const entries = fields.map(name => ({
+      label: name,
+      value: 'Left: ' + rowCell(row.sideCells.left, sqliteName(name)) + '\nRight: ' + rowCell(row.sideCells.right, sqliteName(name)),
+    }));
+    showRowDetails(diffStatuses[row.kind][1] + ' · ' + rowKey(row), entries);
+  });
+}
+
+function startComparison(layout) {
+  $('schema-title').textContent = 'Compared tables';
+  $('schema-search').hidden = false;
+  $('schema-search').addEventListener('input', renderComparisonRail);
+  $('refresh').setAttribute('aria-label', 'Refresh comparison');
+  $('refresh').addEventListener('click', () => guard(loadComparison));
+  $('mode').textContent = 'LOCAL · COMPARE';
+  $('workbench-kicker').textContent = '';
+  $('workbench-title').textContent = 'Database comparison';
+  $('query-controls').hidden = true;
+  $('query-exports').hidden = true;
+  $('compare-controls').hidden = false;
+  $('result-title').textContent = 'Row differences';
+  $('result-footnote').textContent = 'Select a row to inspect both sides';
+  $('compare-layout').value = layout;
+  const kind = document.body.dataset.compareKind;
+  if ([...$('compare-row-kind').options].some(option => option.value === kind)) {
+    $('compare-row-kind').value = kind;
+  }
+  $('compare-layout').addEventListener('change', () => {
+    document.body.dataset.compareLayout = $('compare-layout').value;
+    if (comparison.table) renderComparisonRows(comparison.table);
+  });
+  $('compare-row-kind').addEventListener('change', () => {
+    if (comparison.selected !== null) guard(() => loadComparisonTable(comparison.selected));
+  });
+  showResultMessage('Loading comparison…');
+  guard(loadComparison);
+}
 function step(config,push=true){$('wizard-error').hidden=true;if(push&&wizardStep)history.push(wizardStep);wizardStep={multi:true,items:[],selected:new Set(),...config};searchSequence++;$('wizard-title').textContent=wizardStep.title;$('wizard-subtitle').textContent=wizardStep.subtitle||'Select with Space · Continue with Enter · Escape to go back';$('wizard-search').value=wizardStep.search||'';$('custom').hidden=!wizardStep.custom;$('custom-value').value='';$('custom-value').placeholder=wizardStep.customPlaceholder||'Enter a value';$('wizard-back').disabled=!history.length;$('wizard-next').textContent=wizardStep.finish?'Apply':'Continue';$('wizard-search').hidden=!!wizardStep.number;if(wizardStep.number){$('custom').hidden=false;$('custom-add').hidden=true;$('custom-value').type='number';$('custom-value').value=wizardStep.initial||0;}else{$('custom-add').hidden=false;$('custom-value').type='text';}renderOptions();if(!$('wizard').open)$('wizard').showModal();(wizardStep.number?$('custom-value'):$('wizard-search')).focus();}
 function renderOptions(){const root=$('options');root.replaceChildren();const q=$('wizard-search').value.toLowerCase();for(const [i,item] of wizardStep.items.entries()){if(!item.label.toLowerCase().includes(q)&&!item.detail?.toLowerCase().includes(q))continue;const label=node('label',undefined,'option'),input=node('input');input.type=wizardStep.multi?'checkbox':'radio';input.name='wizard-choice';input.checked=wizardStep.selected.has(i);input.addEventListener('change',()=>{if(!wizardStep.multi)wizardStep.selected.clear();if(input.checked)wizardStep.selected.add(i);else wizardStep.selected.delete(i);if(!wizardStep.multi)renderOptions();updateSelection();});const text=node('span',undefined,'label');text.append(document.createTextNode(item.label));if(item.detail)text.append(node('small',item.detail));label.append(input,text);root.append(label);}if(!root.children.length&&!wizardStep.number)root.append(node('p','No matches. Try another search or enter a custom value.','muted'));updateSelection();}
 function updateSelection(){$('selection-count').textContent=wizardStep.number?'':wizardStep.selected.size+' selected';}
@@ -82,18 +478,25 @@ function addCustom(){const value=$('custom-value').value;let i=wizardStep.items.
 async function exportResult(format){await syncRaw();const response=await fetch('/api/export?format='+format,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(requestQuery())});if(!response.ok){const data=await response.json();throw new Error(data.error||response.statusText);}const blob=await response.blob(),url=URL.createObjectURL(blob),link=node('a');link.href=url;link.download='query.'+(format==='markdown'?'md':format);link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);if(response.headers.get('X-Result-Truncated')==='true')$('timing').textContent='Export used the current row cap; set Row cap to 0 for all rows.';}
 $('theme').addEventListener('click',()=>{const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=theme;$('theme').textContent=theme==='dark'?'☀ Light':'☾ Dark';try{localStorage.setItem('o-sqlite-theme',theme);}catch{}});
 try{const theme=localStorage.getItem('o-sqlite-theme');if(theme==='light')$('theme').click();}catch{}
-$('refresh').addEventListener('click',()=>guard(loadSchema));document.querySelectorAll('[data-trigger]').forEach(el=>el.addEventListener('click',()=>guard(()=>start(el.dataset.trigger))));
-$('prefix').addEventListener('input',()=>{const input=$('prefix').value;if(['@','#','/'].includes(input[0]))guard(()=>start(input[0],input.slice(1)));});
-$('run').addEventListener('click',()=>guard(runQuery));$('autorun').addEventListener('change',()=>{if($('autorun').checked&&state.sql)guard(runQuery);});
-$('raw').addEventListener('change',()=>guard(async()=>{if($('raw').checked){$('editor').value=state.spec.rawSQL||state.sql;$('preview').hidden=true;$('editor').hidden=false;$('editor').focus();}else{await mutate({type:'setRawSQL',sql:''});$('preview').hidden=false;$('editor').hidden=true;}}));
-$('editor').addEventListener('input',()=>{clearTimeout(rawTimer);rawTimer=setTimeout(()=>guard(async()=>{await syncRaw();if($('autorun').checked&&state.sql)await runQuery();}),350);});
-$('copy').addEventListener('click',()=>guard(async()=>{await syncRaw();await navigator.clipboard.writeText(state.preview);$('copy').textContent='Copied';setTimeout(()=>$('copy').textContent='Copy SQL',1200);}));
-document.querySelectorAll('[data-export]').forEach(el=>el.addEventListener('click',()=>guard(()=>exportResult(el.dataset.export))));
-$('wizard-close').addEventListener('click',()=>{if(!wizardBusy)closeWizard();});$('wizard-back').addEventListener('click',()=>{if(!wizardBusy)back();});$('wizard-next').addEventListener('click',()=>guard(next));$('wizard-search').addEventListener('input',()=>guard(searchOptions));$('custom-add').addEventListener('click',addCustom);
-$('wizard').addEventListener('cancel',e=>{e.preventDefault();if(!wizardBusy)back();});$('wizard').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();guard(e.target===$('custom-value')&&!wizardStep.number?addCustom:next);}if(e.key==='ArrowDown'&&e.target===$('wizard-search')){e.preventDefault();$('options').querySelector('input')?.focus();}});
 $('inspector-close').addEventListener('click',()=>$('inspector').close());
-document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();if(!$('wizard').open&&!$('inspector').open)guard(runQuery);return;}if(!$('wizard').open&&!$('inspector').open&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)&&['@','#','/'].includes(e.key)){e.preventDefault();guard(()=>start(e.key));}});
-guard(async()=>{await loadSchema();renderBuild(await api('/api/build',{spec:{}}));});
+
+function startQueryWorkbench() {
+  $('refresh').addEventListener('click',()=>guard(loadSchema));document.querySelectorAll('[data-trigger]').forEach(el=>el.addEventListener('click',()=>guard(()=>start(el.dataset.trigger))));
+  $('prefix').addEventListener('input',()=>{const input=$('prefix').value;if(['@','#','/'].includes(input[0]))guard(()=>start(input[0],input.slice(1)));});
+  $('run').addEventListener('click',()=>guard(runQuery));$('autorun').addEventListener('change',()=>{if($('autorun').checked&&state.sql)guard(runQuery);});
+  $('raw').addEventListener('change',()=>guard(async()=>{if($('raw').checked){$('editor').value=state.spec.rawSQL||state.sql;$('preview').hidden=true;$('editor').hidden=false;$('editor').focus();}else{await mutate({type:'setRawSQL',sql:''});$('preview').hidden=false;$('editor').hidden=true;}}));
+  $('editor').addEventListener('input',()=>{clearTimeout(rawTimer);rawTimer=setTimeout(()=>guard(async()=>{await syncRaw();if($('autorun').checked&&state.sql)await runQuery();}),350);});
+  $('copy').addEventListener('click',()=>guard(async()=>{await syncRaw();await navigator.clipboard.writeText(state.preview);$('copy').textContent='Copied';setTimeout(()=>$('copy').textContent='Copy SQL',1200);}));
+  document.querySelectorAll('[data-export]').forEach(el=>el.addEventListener('click',()=>guard(()=>exportResult(el.dataset.export))));
+  $('wizard-close').addEventListener('click',()=>{if(!wizardBusy)closeWizard();});$('wizard-back').addEventListener('click',()=>{if(!wizardBusy)back();});$('wizard-next').addEventListener('click',()=>guard(next));$('wizard-search').addEventListener('input',()=>guard(searchOptions));$('custom-add').addEventListener('click',addCustom);
+  $('wizard').addEventListener('cancel',e=>{e.preventDefault();if(!wizardBusy)back();});$('wizard').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();guard(e.target===$('custom-value')&&!wizardStep.number?addCustom:next);}if(e.key==='ArrowDown'&&e.target===$('wizard-search')){e.preventDefault();$('options').querySelector('input')?.focus();}});
+  document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();if(!$('wizard').open&&!$('inspector').open)guard(runQuery);return;}if(!$('wizard').open&&!$('inspector').open&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)&&['@','#','/'].includes(e.key)){e.preventDefault();guard(()=>start(e.key));}});
+  guard(async()=>{await loadSchema();renderBuild(await api('/api/build',{spec:{}}));});
+}
+
+const initialLayout = document.body.dataset.compareLayout;
+if (initialLayout) startComparison(initialLayout);
+else startQueryWorkbench();
 </script>
 </body>
 </html>

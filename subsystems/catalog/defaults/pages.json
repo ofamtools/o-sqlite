@@ -1,0 +1,75 @@
+{
+  "compare": {
+    "mode": "compare",
+    "layoutOrder": ["split", "unified"],
+    "initial": "compare.inspect",
+    "footerKeys": ["/", "tab", "enter", "ctrl+e", "g d", "g l", "g w", "?"],
+    "layout": {
+      "id": "workbench",
+      "kind": "vstack",
+      "children": [
+        {"id": "status", "kind": "text", "props": {"source": "compare-status"}},
+        {
+          "id": "workspace",
+          "kind": "split",
+          "ratio": 0.28,
+          "gap": 1,
+          "box": {"flex": 1},
+          "children": [
+            {
+              "id": "schema-panel", "kind": "panel", "title": "Tables and views", "scope": "schema",
+              "facts": {"focusRegion": true}, "border": true, "props": {"source": "schema-panel"},
+              "children": [
+                {"id": "schema", "kind": "tree", "focusable": true, "box": {"flex": 1},
+                  "props": {"source": "compare-rail", "gutter": true, "gutterCols": 1,
+                    "statuses": {
+                      "only-left": {"text": "-", "tone": "error"},
+                      "only-right": {"text": "+", "tone": "success"},
+                      "schema-changed": {"text": "~", "tone": "warning"},
+                      "data-changed": {"text": "~", "tone": "warning"},
+                      "equal": {"text": "=", "tone": "muted"}
+                    }
+                  }}
+              ]
+            },
+            {
+              "kind": "vstack", "gap": 1,
+              "children": [
+                {
+                  "id": "query-panel", "kind": "panel", "title": "Schema diff", "scope": "query",
+                  "facts": {"focusRegion": true}, "border": true, "box": {"flex": 2, "minH": 5},
+                  "props": {"source": "query-panel"},
+                  "children": [
+                    {"id": "query", "kind": "scroll", "focusable": true, "box": {"flex": 1},
+                      "props": {"source": "compare-schema"}}
+                  ]
+                },
+                {
+                  "id": "results-panel", "kind": "panel", "title": "Row diff", "scope": "results",
+                  "facts": {"focusRegion": true}, "border": true, "box": {"flex": 3},
+                  "props": {"source": "compare-results-panel"},
+                  "children": [
+                    {"id": "results", "kind": "table", "focusable": true, "box": {"flex": 1},
+                      "props": {"source": "compare-rows",
+                        "layouts": {
+                          "split": [
+                            {"prefix": "L ", "sides": ["left"]},
+                            {"prefix": "R ", "sides": ["right"]}
+                          ],
+                          "unified": [
+                            {"sides": ["left", "right"]}
+                          ]
+                        },
+                        "rowTones": {"only-left": "error", "only-right": "success", "changed": "warning"}
+                      }}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {"id": "hints", "kind": "text", "props": {"source": "hints"}, "tone": "muted", "box": {"maxH": 2}}
+      ]
+    }
+  }
+}

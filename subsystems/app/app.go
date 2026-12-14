@@ -16,6 +16,7 @@ import (
 	"ofam.dev/o-sqlite/subsystems/catalog"
 	"ofam.dev/o-sqlite/subsystems/presentation"
 	"ofam.dev/o-sqlite/subsystems/sqlite"
+	"ofam.dev/o-sqlite/subsystems/values"
 	"ofam.dev/o-sqlite/subsystems/web"
 	"ofam.dev/ochazuke/core"
 	ocha "ofam.dev/ochazuke/tea"
@@ -43,7 +44,7 @@ type Options struct {
 	Output  io.Writer
 }
 
-// App owns the terminal and optional HTTP lifetimes. Its caller owns the engine.
+// App owns the terminal and optional HTTP lifetimes.
 type App struct {
 	ctx    context.Context
 	cancel context.CancelFunc
@@ -53,6 +54,7 @@ type App struct {
 	port   int
 	output io.Writer
 	stdout []byte
+	ownDB  bool
 
 	shell    *ocha.Shell
 	engine   *core.Engine
@@ -61,6 +63,8 @@ type App struct {
 	view     presentation.ViewState
 	limit    int
 	webStart bool
+	page     catalog.Page
+	compare  *compareSession
 
 	editor       *input.Model
 	filterPanel  string
@@ -70,10 +74,25 @@ type App struct {
 	queryCancel  context.CancelFunc
 }
 
-// New introspects the database and creates the workbench.
+// New introspects the database and creates the workbench. The caller owns db.
 func New(ctx context.Context, db *sqlite.Engine, cfg catalog.Catalog, opts Options) (*App, error) {
 	if db == nil || cfg.Settings == nil {
 		return nil, errors.New("workbench requires a database and a settings catalog")
+	}
+	dbSchema, err := db.Introspect(ctx)
+	if err != nil {
+		return nil, err
+	}
+	page := cfg.Pages["browse"]
+	if page.Mode == "" {
+		page.Mode = modeNormal
+	}
+	return newWorkbench(ctx, db, cfg, opts, dbSchema, page, nil)
+}
+
+func newWorkbench(ctx context.Context, db *sqlite.Engine, cfg catalog.Catalog, opts Options, dbSchema values.DatabaseSchema, page catalog.Page, comparison *compareSession) (*App, error) {
+	if cfg.Settings == nil {
+		return nil, errors.New("workbench requires a settings catalog")
 	}
 	for _, diagnostic := range CheckBindings(cfg) {
 		if diagnostic.Severity == "error" {
@@ -93,10 +112,6 @@ func New(ctx context.Context, db *sqlite.Engine, cfg catalog.Catalog, opts Optio
 		return nil, err
 	}
 	km.Settings = cfg.Settings.Merged
-	dbSchema, err := db.Introspect(ctx)
-	if err != nil {
-		return nil, err
-	}
 	limit := opts.Limit
 	if limit == 0 {
 		limit = cfg.Settings.Int("query.defaultLimit", 200)
@@ -119,7 +134,7 @@ func New(ctx context.Context, db *sqlite.Engine, cfg catalog.Catalog, opts Optio
 	lifetime, cancel := context.WithCancel(ctx)
 	a := &App{
 		ctx: lifetime, cancel: cancel, db: db, catalog: cfg, engine: core.NewEngine(km),
-		port: port, open: open, output: output, limit: limit,
+		port: port, open: open, output: output, limit: limit, page: page, compare: comparison,
 		webStart: opts.Web || cfg.Settings.Bool("web.enabled", false),
 		builder:  builder.NewSession(dbSchema, db, limit),
 		view: presentation.ViewState{
@@ -128,7 +143,17 @@ func New(ctx context.Context, db *sqlite.Engine, cfg catalog.Catalog, opts Optio
 			HintKeys: cfg.Settings.Bool("picker.hintKeys", true), SchemaExpanded: make(map[string]bool),
 		},
 	}
-	start := core.NewState(core.Frame{ID: "workbench", FocusID: presentation.SchemaID, Mode: modeNormal})
+	if page.Layout.Kind != "" {
+		a.view.Layout = &page.Layout
+	}
+	if comparison != nil {
+		a.view.Compare = &comparison.view
+	}
+	pageID := page.Layout.ID
+	if pageID == "" {
+		pageID = "workbench"
+	}
+	start := core.NewState(core.Frame{ID: pageID, FocusID: presentation.SchemaID, Mode: page.Mode})
 	start = a.focus(start)
 	a.shell = ocha.New(a.engine, start, func(s core.State) ui.ViewNode {
 		project, _ := presentation.Project(a.viewState(s))
@@ -172,10 +197,18 @@ func workbenchTheme(cfg catalog.Catalog, name string) (ui.Theme, error) {
 }
 
 func (a *App) Init() tea.Cmd {
-	if a.webStart {
-		return func() tea.Msg { return core.CommandEvent{Command: core.Command{ID: "web.start"}} }
+	var cmds []tea.Cmd
+	if a.page.Initial != "" {
+		cmds = append(cmds, startCommand(a.page.Initial))
 	}
-	return nil
+	if a.webStart {
+		cmds = append(cmds, startCommand("web.start"))
+	}
+	return tea.Batch(cmds...)
+}
+
+func startCommand(id string) tea.Cmd {
+	return func() tea.Msg { return core.CommandEvent{Command: core.Command{ID: id}} }
 }
 
 func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -199,10 +232,14 @@ func (a *App) Run() (err error) {
 // Close stops the app's activity and releases its HTTP server.
 func (a *App) Close() error {
 	a.cancel()
+	var err error
 	if a.http != nil {
-		return a.http.Close()
+		err = a.http.Close()
 	}
-	return nil
+	if a.ownDB {
+		err = errors.Join(err, a.db.Close())
+	}
+	return err
 }
 
 func (a *App) viewState(s core.State) presentation.ViewState {

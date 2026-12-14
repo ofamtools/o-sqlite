@@ -1,4 +1,14 @@
 [
+  {"id":"compare-kind","title":"Row diff kind","mode":"picker","submit":"compare.kind","options":[
+    {"id":"all","label":"All differences"},
+    {"id":"changed","label":"Changed"},
+    {"id":"only-left","label":"Only left"},
+    {"id":"only-right","label":"Only right"}
+  ]},
+  {"id":"compare-layout","title":"Comparison layout","mode":"picker","submit":"compare.layout","options":[
+    {"id":"split","label":"Split"},
+    {"id":"unified","label":"Unified"}
+  ]},
   {"id":"row-detail","title":"Row details","mode":"overlay","source":"result-row","hint":"j / k move · Ctrl+e / Ctrl+y scroll · Esc close"},
   {"id":"raw-sql","title":"Raw SQL","mode":"edit","source":"sql","placeholder":"SELECT …","hint":"Enter apply · Shift+Enter newline · Esc cancel","multiline":true,"submit":"query.raw"},
   {"id":"theme","title":"Choose theme","mode":"picker","source":"themes","submit":"theme.set","hint":"j / k move · / filter · Enter apply · Esc close"},

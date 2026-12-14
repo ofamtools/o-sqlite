@@ -51,6 +51,7 @@ func (a *App) registerActions() {
 	}
 	a.engine.Handle(queryFinished, a.queryFinished)
 	a.engine.Handle(schemaFinished, a.schemaFinished)
+	a.engine.Handle(compareFinished, a.compareFinished)
 	a.engine.Handle(browserFinished, a.browserFinished)
 }
 
@@ -77,18 +78,27 @@ func (a *App) facts(s core.State) map[string]any {
 }
 
 func (a *App) hints(s core.State) []string {
-	if a.engine.Mode(s) != modeNormal {
+	mode := a.engine.Mode(s)
+	if mode != a.page.Mode {
 		return nil
 	}
+	keys := a.page.FooterKeys
+	if keys == nil {
+		keys = a.catalog.Settings.Strings("ui.footerKeys", nil)
+	}
 	var out []string
-	for _, key := range a.catalog.Settings.Strings("ui.footerKeys", nil) {
-		i := slices.IndexFunc(a.catalog.Bindings, func(binding core.Binding) bool {
-			return binding.Mode == modeNormal && strings.Join(binding.Keys, " ") == key &&
-				(binding.Scope == "" || binding.Scope == panelOf(s))
-		})
-		if i >= 0 {
-			row := a.catalog.Bindings[i]
-			out = append(out, key+" "+row.Hint)
+	modes := a.engine.Keymap.ModeChain(mode)
+	scope := panelOf(s)
+	for _, key := range keys {
+		for _, parent := range modes {
+			i := slices.IndexFunc(a.catalog.Bindings, func(binding core.Binding) bool {
+				return binding.Mode == parent && strings.Join(binding.Keys, " ") == key &&
+					(binding.Scope == "" || binding.Scope == scope)
+			})
+			if i >= 0 {
+				out = append(out, key+" "+a.catalog.Bindings[i].Hint)
+				break
+			}
 		}
 	}
 	return out
@@ -151,37 +161,46 @@ func (a *App) motion(s core.State, cmd core.Command) core.StepResult {
 		case "result-row":
 			target, total = a.dialog.spec.ID+"-scroll", len(state.Result.Columns)
 		}
-		if !a.scrollOverlay(s, target, cmd) && mode != modeEdit {
+		if offset, handled := scrollOffset(s, target, cmd); handled {
+			a.dialog.offset = &offset
+		} else if mode != modeEdit {
 			a.dialog.offset = nil
 			a.dialog.cursor = cursorStep(s, target, total, a.dialog.cursor, cmd)
 		}
 		return core.Next(a.focus(s))
 	}
-	switch panelOf(s) {
+	panel := panelOf(s)
+	count := presentation.CollectionCount(state, panel)
+	switch panel {
 	case presentation.SchemaID:
-		a.view.SchemaCursor = cursorStep(s, presentation.SchemaID, len(presentation.SchemaItems(state)), state.SchemaCursor, cmd)
+		a.view.SchemaCursor = cursorStep(s, panel, count, state.SchemaCursor, cmd)
+		a.view.QueryOffset = nil
 	case presentation.QueryID:
-		a.view.ChipCursor = cursorStep(s, presentation.QueryID, len(presentation.ChipItems(state)), state.ChipCursor, cmd)
+		if offset, handled := scrollOffset(s, panel, cmd); handled {
+			a.view.QueryOffset = &offset
+		} else {
+			a.view.QueryOffset = nil
+			a.view.ChipCursor = cursorStep(s, panel, count, state.ChipCursor, cmd)
+		}
 	case presentation.ResultsID:
-		a.view.ResultCursor = cursorStep(s, presentation.ResultsID, len(presentation.ResultRows(state)), state.ResultCursor, cmd)
+		a.view.ResultCursor = cursorStep(s, panel, count, state.ResultCursor, cmd)
 	}
 	return core.Next(a.focus(s))
 }
 
 // Scroll motions keep the focused property while moving the reading viewport.
-func (a *App) scrollOverlay(s core.State, target string, cmd core.Command) bool {
+func scrollOffset(s core.State, target string, cmd core.Command) (int, bool) {
 	if cmd.ID != "motion.scroll.down" && cmd.ID != "motion.scroll.up" {
-		return false
+		return 0, false
 	}
 	view, ok := s.Layout.Scrolls[target]
 	if !ok {
-		return false
+		return 0, false
 	}
 	next, _, _ := traits.ScrollStep(traits.ScrollState{
 		OffsetY: view.Offset, ContentH: view.ContentH, ViewH: view.ViewH,
 	}, traits.ScrollConfig{}, cmd)
-	a.dialog.offset = &next.OffsetY
-	return true
+	return next.OffsetY, true
 }
 
 func cursorStep(s core.State, id string, total, cursor int, cmd core.Command) int {
@@ -215,9 +234,9 @@ func (a *App) applyFilter(panel, text string) {
 	case presentation.ResultsID:
 		a.view.ResultFilter, a.view.ResultCursor = text, 0
 	case presentation.QueryID:
-		a.view.QueryFilter, a.view.ChipCursor = text, 0
+		a.view.QueryFilter, a.view.ChipCursor, a.view.QueryOffset = text, 0, nil
 	default:
-		a.view.SchemaFilter, a.view.SchemaCursor = text, 0
+		a.view.SchemaFilter, a.view.SchemaCursor, a.view.QueryOffset = text, 0, nil
 	}
 }
 
@@ -230,7 +249,7 @@ func (a *App) filterStart(s core.State, _ core.Command) core.StepResult {
 
 func (a *App) filterAccept(s core.State, _ core.Command) core.StepResult {
 	a.filterPanel, a.filterBefore, a.editor = "", "", nil
-	return core.Next(a.focus(a.builtin(s, core.CmdModeSet, map[string]any{"mode": modeNormal})))
+	return core.Next(a.focus(a.builtin(s, core.CmdModeSet, map[string]any{"mode": a.page.Mode})))
 }
 
 func (a *App) filterCancel(s core.State, cmd core.Command) core.StepResult {

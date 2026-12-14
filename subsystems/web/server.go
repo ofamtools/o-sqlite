@@ -6,6 +6,7 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
+	"html/template"
 	"net"
 	"net/http"
 	"sync"
@@ -17,12 +18,23 @@ import (
 //go:embed static/index.html
 var indexHTML []byte
 
+var index = template.Must(template.New("workbench").Parse(string(indexHTML)))
+
+// CompareOptions selects a pair of SQLite files for the comparison workbench.
+type CompareOptions struct {
+	LeftPath  string
+	RightPath string
+	Diff      sqlite.DiffOptions
+	Layout    string
+}
+
 // Options configures the optional HTTP surface. ReadOnly describes the mode
 // requested by the caller; the supplied engine owns and reports its actual mode.
 type Options struct {
 	Addr     string
 	MaxRows  int
 	ReadOnly bool
+	Compare  *CompareOptions
 }
 
 // Server borrows its engine; Close stops HTTP without closing the database.
@@ -52,10 +64,24 @@ func New(engine *sqlite.Engine, opts Options) *Server {
 	mux.HandleFunc("GET /api/distinct", s.distinct)
 	mux.HandleFunc("GET /api/suggest/joins", s.joins)
 	mux.HandleFunc("POST /api/export", s.export)
+	page := struct {
+		CompareLayout  string
+		CompareKind    string
+		CompareSummary bool
+	}{}
+	if opts.Compare != nil {
+		page.CompareLayout = opts.Compare.Layout
+		page.CompareKind = opts.Compare.Diff.Kind
+		page.CompareSummary = opts.Compare.Diff.Summary
+		if page.CompareLayout != "unified" {
+			page.CompareLayout = "split"
+		}
+		mux.HandleFunc("GET /api/diff", s.diff)
+	}
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-cache")
-		_, _ = w.Write(indexHTML)
+		_ = index.Execute(w, page)
 	})
 	s.handler = mux
 	return s

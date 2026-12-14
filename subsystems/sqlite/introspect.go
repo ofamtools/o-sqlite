@@ -64,11 +64,15 @@ func (e *Engine) Introspect(ctx context.Context) (values.DatabaseSchema, error) 
 }
 
 func schemaObjects(ctx context.Context, tx *sql.Tx) ([]values.TableSchema, error) {
+	return schemaObjectsMatching(ctx, tx, "")
+}
+
+func schemaObjectsMatching(ctx context.Context, tx *sql.Tx, name string) ([]values.TableSchema, error) {
 	rows, err := tx.QueryContext(ctx, `
 		SELECT name, type, sql
 		FROM main.sqlite_master
-		WHERE type IN ('table', 'view')
-		ORDER BY name`)
+		WHERE type IN ('table', 'view') AND (? = '' OR name = ? COLLATE NOCASE)
+		ORDER BY name`, name, name)
 	if err != nil {
 		return nil, err
 	}

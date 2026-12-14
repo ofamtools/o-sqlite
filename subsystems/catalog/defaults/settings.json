@@ -2,6 +2,8 @@
   "query.defaultLimit": 200,
   "query.autoRun": true,
   "query.readOnly": true,
+  "compare.layout": "split",
+  "compare.kind": "all",
   "ui.style": "workbench",
   "ui.styles": {"workbench": {"panelChrome": true}, "plain": {"panelChrome": false}},
   "ui.dimUnfocused": true,

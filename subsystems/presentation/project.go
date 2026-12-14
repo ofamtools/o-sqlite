@@ -42,6 +42,7 @@ type ViewState struct {
 	SchemaExpanded map[string]bool
 	SchemaCursor   int
 	ChipCursor     int
+	QueryOffset    *int
 	ResultCursor   int
 	ResultColumn   int
 	SchemaFilter   string
@@ -51,6 +52,7 @@ type ViewState struct {
 	InputCursor    int
 	WizardEditing  bool
 	Overlay        OverlayState
+	Compare        *CompareState
 
 	// Layout uses the same ViewNode data for built-in and supplied surfaces.
 	// A nil Layout uses the workbench definition.
@@ -142,7 +144,14 @@ var sources = map[string]func(ui.ViewNode, ViewState) ui.ViewNode{
 	"results-panel": func(node ui.ViewNode, state ViewState) ui.ViewNode {
 		return withFilter(projectResultsPanel(node, state), ResultsID, state.ResultFilter, state)
 	},
-	"results-table": projectResults,
+	"results-table":  projectResults,
+	"compare-status": projectCompareStatus,
+	"compare-rail":   projectCompareRail,
+	"compare-schema": projectCompareSchema,
+	"compare-results-panel": func(node ui.ViewNode, state ViewState) ui.ViewNode {
+		return withFilter(projectCompareResultsPanel(node, state), ResultsID, state.ResultFilter, state)
+	},
+	"compare-rows": projectCompareRows,
 }
 
 func projectPage(node ui.ViewNode, state ViewState) ui.ViewNode {
