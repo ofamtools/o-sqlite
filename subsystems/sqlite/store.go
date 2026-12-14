@@ -2,6 +2,7 @@
 package sqlite
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -21,6 +22,10 @@ type Engine struct {
 // Open opens path in the requested mode and verifies that its schema is readable.
 // The special path :memory: opens a writable, private in-memory database.
 func Open(path string, readOnly bool) (*Engine, error) {
+	return openEngine(context.Background(), path, readOnly)
+}
+
+func openEngine(ctx context.Context, path string, readOnly bool) (*Engine, error) {
 	if path == "" {
 		return nil, errors.New("open SQLite: path is empty")
 	}
@@ -51,7 +56,7 @@ func Open(path string, readOnly bool) (*Engine, error) {
 		db.SetMaxIdleConns(1)
 	}
 	var objects int64
-	if err := db.QueryRow("SELECT count(*) FROM main.sqlite_master").Scan(&objects); err != nil {
+	if err := db.QueryRowContext(ctx, "SELECT count(*) FROM main.sqlite_master").Scan(&objects); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("open SQLite %q: %w", path, err)
 	}
