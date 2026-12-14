@@ -18,6 +18,9 @@ import (
 type actionFunc func(*App, core.State, core.Command) core.StepResult
 
 var hostedActions = map[string]actionFunc{
+	"compare.inspect":   (*App).compareInspect,
+	"compare.layout":    (*App).compareLayout,
+	"compare.kind":      (*App).compareKind,
 	"schema.add":        (*App).schemaAdd,
 	"schema.fold":       (*App).schemaFold,
 	"schema.refresh":    (*App).schemaRefresh,
@@ -361,7 +364,7 @@ func (a *App) queryRaw(s core.State, cmd core.Command) core.StepResult {
 func (a *App) resultColumn(s core.State, cmd core.Command) core.StepResult {
 	dir := cmd.Arg("direction")
 	column := a.view.ResultColumn
-	a.view.ResultColumn = min(max(column+axisDirection(dir)*cmd.Times(), 0), max(0, len(a.view.Result.Columns)-1))
+	a.view.ResultColumn = min(max(column+axisDirection(dir)*cmd.Times(), 0), max(0, presentation.ResultColumnCount(a.view)-1))
 	if a.view.ResultColumn == column {
 		return a.dispatch(s, core.Command{ID: "focus." + dir, Count: cmd.Count})
 	}

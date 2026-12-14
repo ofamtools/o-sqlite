@@ -202,8 +202,9 @@ func (a *App) palette() ([]values.OptionItem, map[string]core.Command) {
 		})
 		commands[id] = core.Command{ID: spec.ID, Args: args, Source: "palette", Actor: core.Actor{Kind: "user"}}
 	}
+	activeModes := a.engine.Keymap.ModeChain(a.page.Mode)
 	for _, binding := range a.catalog.Bindings {
-		if spec, exists := a.engine.Keymap.Commands.Lookup(binding.Command); exists && binding.Mode == modeNormal {
+		if spec, exists := a.engine.Keymap.Commands.Lookup(binding.Command); exists && slices.Contains(activeModes, binding.Mode) {
 			add(spec, binding.Args, strings.Join(binding.Keys, " "))
 		}
 	}

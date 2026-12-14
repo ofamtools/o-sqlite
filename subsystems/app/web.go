@@ -28,10 +28,20 @@ func (a *App) webStartServer(s core.State, _ core.Command) core.StepResult {
 	if a.http != nil {
 		return core.Next(s)
 	}
-	srv := web.New(a.db, web.Options{
+	opts := web.Options{
 		Addr:    net.JoinHostPort("127.0.0.1", strconv.Itoa(a.port)),
 		MaxRows: a.limit, ReadOnly: a.db.ReadOnly(),
-	})
+	}
+	if a.compare != nil {
+		comparison := a.compare.view
+		diff := a.compare.options
+		diff.Kind = comparison.Kind
+		opts.Compare = &web.CompareOptions{
+			LeftPath: comparison.Report.LeftPath, RightPath: comparison.Report.RightPath,
+			Diff: diff, Layout: comparison.Layout,
+		}
+	}
+	srv := web.New(a.db, opts)
 	// The app stops the listener and drains requests before the owner closes
 	// the borrowed SQLite engine.
 	url, err := srv.Start(context.WithoutCancel(a.ctx))

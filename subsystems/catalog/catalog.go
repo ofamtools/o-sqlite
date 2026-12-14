@@ -27,6 +27,15 @@ type Catalog struct {
 	Themes   []ui.Theme
 	Verbs    []core.CommandSpec
 	Overlays []Overlay
+	Pages    map[string]Page
+}
+
+// Page is a named composition loaded from the catalog.
+type Page struct {
+	Mode       string      `json:"mode"`
+	Layout     ui.ViewNode `json:"layout"`
+	FooterKeys []string    `json:"footerKeys"`
+	Initial    string      `json:"initial"`
 }
 
 // Overlay declares the content source, interaction mode, and submit action
@@ -53,7 +62,7 @@ func LoadDefaults() (Catalog, error) {
 	return Load(files)
 }
 
-// Load reads the bindings, settings, themes, verbs, and optional overlays. Packaged definitions and supplied catalogs use the same decoder.
+// Load reads the bindings, settings, themes, verbs, and optional overlays and pages. Packaged definitions and supplied catalogs use the same decoder.
 func Load(files fs.FS) (Catalog, error) {
 	var out Catalog
 	bindingData, err := fs.ReadFile(files, "bindings.json")
@@ -102,6 +111,15 @@ func Load(files fs.FS) (Catalog, error) {
 	case err == nil:
 		if err := json.Unmarshal(config.StripJSONC(overlayData), &out.Overlays); err != nil {
 			return Catalog{}, fmt.Errorf("overlays.json: %w", err)
+		}
+	case !errors.Is(err, fs.ErrNotExist):
+		return Catalog{}, err
+	}
+	pageData, err := fs.ReadFile(files, "pages.json")
+	switch {
+	case err == nil:
+		if err := json.Unmarshal(config.StripJSONC(pageData), &out.Pages); err != nil {
+			return Catalog{}, fmt.Errorf("pages.json: %w", err)
 		}
 	case !errors.Is(err, fs.ErrNotExist):
 		return Catalog{}, err
