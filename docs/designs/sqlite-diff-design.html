@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>o-sqlite · Database comparison design</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0c0f17;
+    --panel: #141926;
+    --border: #2a344f;
+    --text: #e6ecf8;
+    --muted: #aab6d4;
+    --file: #93c5fd;
+    --type: #6ee7b7;
+    --field: #fcd34d;
+    --func: #d8b4fe;
+    --method: #7dd3fc;
+    --cross: #f9a8d4;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, sans-serif; }
+  main { max-width: 1050px; margin: auto; padding: 1.5rem 1.25rem 4rem; }
+  header { border-bottom: 1px solid var(--border); padding-bottom: 1rem; }
+  h1, h2, h3 { line-height: 1.18; }
+  h2 { margin: 2rem 0 .75rem; }
+  h3 { margin: 0 0 .75rem; }
+  p { margin: .6rem 0; }
+  ul { padding-left: 1.35rem; }
+  li { margin: .3rem 0; }
+  a { color: var(--file); }
+  code, .kw, .badge { font-family: "SF Mono", Menlo, monospace; }
+  code { overflow-wrap: anywhere; }
+  .lead { max-width: 72ch; color: var(--muted); }
+  summary { cursor: pointer; }
+  details > details, details > ul { margin-left: 1.5rem; }
+  .kw, .badge { display: inline-block; padding: .14rem .3rem; border: 1px solid currentColor; border-radius: .3rem; font-size: .69rem; vertical-align: .16em; }
+  .kw { margin-right: .4rem; }
+  .badge { margin-left: .35rem; }
+  .file { color: var(--file); }
+  .struct, .pure { color: var(--type); }
+  .field { color: var(--field); }
+  .func { color: var(--func); }
+  .method, .type { color: var(--method); }
+  .cross { color: var(--cross); }
+  .internal { color: var(--muted); }
+  .toolbar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: end; gap: .6rem 1rem; padding: .75rem; background: var(--panel); border: 1px solid var(--border); border-radius: .55rem; margin-top: 1rem; }
+  .toolbar label { display: grid; gap: .2rem; color: var(--muted); font-size: .85rem; }
+  input, button { font: inherit; border: 1px solid var(--border); border-radius: .3rem; background: var(--bg); color: var(--text); padding: .3rem .5rem; }
+  button { cursor: pointer; }
+  button[aria-pressed="true"] { border-color: var(--cross); color: var(--cross); }
+  output { align-self: center; color: var(--muted); font-size: .85rem; }
+  .card { margin: .85rem 0; padding: 1rem; background: var(--panel); border: 1px solid var(--border); border-radius: .55rem; scroll-margin-top: 7rem; }
+  .highlighted { outline: 2px solid var(--field); }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; text-align: left; }
+  th, td { padding: .45rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+  td .badge { margin-left: 0; white-space: nowrap; }
+  #flow-svg { display: flex; justify-content: center; overflow-x: auto; }
+  #flow-svg svg { min-width: 660px; }
+  @media (max-width: 600px) { .toolbar { position: static; } .card { scroll-margin-top: 1rem; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Database comparison</h1>
+  <p class="lead">Compare two SQLite files through the existing CLI, terminal workbench, and local web server. Schema, counts, and changed rows share one report.</p>
+</header>
+<section aria-labelledby="symbols">
+  <h2 id="symbols">Symbol Index</h2>
+  <details open>
+    <summary><span class="kw file">file</span><code>subsystems/values/diff.go</code></summary>
+    <details>
+      <summary><span class="kw struct">struct</span><a href="#report">DBDiffReport</a><span class="badge pure">PURE</span></summary>
+      <ul>
+        <li><span class="kw field">field</span><code>LeftPath</code>, <code>RightPath</code></li>
+        <li><span class="kw field">field</span><code>Summary</code>, <code>Tables</code></li>
+      </ul>
+    </details>
+    <details>
+      <summary><span class="kw struct">struct</span><a href="#table">TableDiff</a><span class="badge pure">PURE</span></summary>
+      <ul>
+        <li><span class="kw field">field</span><code>Name</code>, <code>Status</code>, <code>SchemaDiff</code></li>
+        <li><span class="kw field">field</span><code>LeftRowCount</code>, <code>RightRowCount</code>, <code>PrimaryKey</code></li>
+        <li><span class="kw field">field</span><code>RowsOnlyLeft</code>, <code>RowsOnlyRight</code>, <code>RowsChanged</code>, <code>Truncated</code>, <code>SampleRows</code></li>
+      </ul>
+    </details>
+    <details>
+      <summary><span class="kw struct">struct</span><a href="#row">RowDiff</a><span class="badge pure">PURE</span></summary>
+      <ul><li><span class="kw field">field</span><code>Key</code>, <code>Kind</code>, <code>Left</code>, <code>Right</code>, <code>ChangedCols</code></li></ul>
+    </details>
+  </details>
+  <details open>
+    <summary><span class="kw file">file</span><code>subsystems/sqlite/diff.go</code></summary>
+    <details>
+      <summary><span class="kw struct">struct</span><a href="#compare">DiffOptions</a></summary>
+      <ul><li><span class="kw field">field</span><code>Table</code>, <code>Limit</code>, <code>Summary</code></li></ul>
+    </details>
+    <ul>
+      <li><span class="kw func">func</span><a href="#compare">Compare</a><span class="badge cross">CROSS-SUBSYSTEM</span></li>
+      <li><span class="kw func">func</span><a href="#drill">DiffTableRows</a><span class="badge cross">CROSS-SUBSYSTEM</span></li>
+    </ul>
+  </details>
+  <details>
+    <summary><span class="kw file">file</span><code>cli.go</code></summary>
+    <ul><li><span class="kw func">func</span><a href="#cli">newCLI</a><span class="badge cross">CROSS-SUBSYSTEM</span></li></ul>
+  </details>
+  <details>
+    <summary><span class="kw file">file</span><code>subsystems/presentation/project.go</code></summary>
+    <ul><li><span class="kw func">func</span><a href="#projection">Project</a><span class="badge pure">PURE</span></li></ul>
+  </details>
+  <details>
+    <summary><span class="kw file">file</span><code>subsystems/app/app.go</code></summary>
+    <details>
+      <summary><span class="kw struct">struct</span><a href="#workbench">App</a></summary>
+      <ul><li><span class="kw method">method</span><a href="#workbench">viewState</a><span class="badge cross">CROSS-SUBSYSTEM</span></li></ul>
+    </details>
+  </details>
+  <details>
+    <summary><span class="kw file">file</span><code>subsystems/web/server.go</code></summary>
+    <ul><li><span class="kw func">func</span><a href="#web">New</a><span class="badge cross">CROSS-SUBSYSTEM</span></li></ul>
+  </details>
+</section>
+
+<div class="toolbar">
+  <label>Filter cards <input id="filter" type="search" placeholder="Schema, rows, web…"></label>
+  <label>Highlight cards <input id="highlight" type="search" placeholder="Match without filtering"></label>
+  <button id="boundary" type="button" aria-pressed="false">Cross-boundary only</button>
+  <button id="reset" type="button">Reset</button>
+  <output id="count" aria-live="polite"></output>
+</div>
+
+<section aria-labelledby="contracts">
+  <h2 id="contracts">Report and comparison</h2>
+  <article class="card" id="report">
+    <h3><span class="kw struct">struct</span>DBDiffReport<span class="badge pure">PURE</span></h3>
+    <p><code>Summary</code> carries tables only on either side, tables changed or equal, and the totals for rows only on either side or changed. <code>Tables</code> has a stable order by object name. CLI formatters and the HTTP response serialize the report using the same field names.</p>
+    <p>A summary run reports schema and object row counts. Equal row counts leave row equality undetermined until comparison scans the rows. Sample truncation and scan coverage are distinct parts of the contract.</p>
+  </article>
+  <article class="card" id="table">
+    <h3><span class="kw struct">struct</span>TableDiff<span class="badge pure">PURE</span></h3>
+    <p>Statuses are <code>only-left</code>, <code>only-right</code>, <code>schema-changed</code>, <code>data-changed</code>, and <code>equal</code>. Schema status takes precedence when schema and rows both change. Both DDL texts remain available in <code>SchemaDiff.LeftSQL</code> and <code>SchemaDiff.RightSQL</code> alongside <code>ColumnsAdded</code>, <code>ColumnsRemoved</code>, and <code>ColumnsChanged</code>.</p>
+    <p>The row counts are exact. A positive sample limit bounds retained row diffs per object while the scan still counts changes. <code>Truncated</code> says additional diffs exist.</p>
+  </article>
+  <article class="card" id="row">
+    <h3><span class="kw struct">struct</span>RowDiff<span class="badge pure">PURE</span></h3>
+    <p><code>Kind</code> classifies a sample as <code>only-left</code>, <code>only-right</code>, or <code>changed</code>. <code>Key</code> identifies the row. Both sides preserve column names and their SQLite values. <code>ChangedCols</code> identifies differing cells, including the difference between a missing column and an existing NULL.</p>
+  </article>
+  <article class="card" id="compare" data-boundary>
+    <h3><span class="kw func">func</span>sqlite.Compare<span class="badge cross">CROSS-SUBSYSTEM</span></h3>
+    <ul>
+      <li><strong>Open the sources.</strong> Reuse the SQLite adapter’s <code>mode=ro</code> path and read transactions. Standard SQLite WAL reads resolve visible commits for each source.</li>
+      <li><strong>Compare schema.</strong> Match tables and views by SQLite names. Compare column metadata, index definitions, and syntax-aware normalized DDL. Retain the source DDL for inspection.</li>
+      <li><strong>Count and match.</strong> Use exact <code>COUNT(*)</code> for table row totals. Use the ordered common primary key, including composite keys, when it can identify rows. Fall back to an available rowid or a typed full-row multiset. Preserve duplicate multiplicity in multiset comparison.</li>
+      <li><strong>Bound memory.</strong> Walk ordered streams or indexed batches and retain only the requested samples. A limit of <code>0</code> retains all samples, and the CLI default is <code>200</code>. Summary requests skip the row comparison.</li>
+    </ul>
+    <p><code>sqlite.Open</code> and schema and row readers<span class="badge internal">INTERNAL</span> · SQLite reads and <code>values.DBDiffReport</code><span class="badge cross">CROSS-SUBSYSTEM</span></p>
+  </article>
+  <article class="card" id="drill" data-boundary>
+    <h3><span class="kw func">func</span>sqlite.DiffTableRows<span class="badge cross">CROSS-SUBSYSTEM</span></h3>
+    <p>Table selection drills into one object via the same comparison path and sampling rules used by the CLI. Interactive requests use the selected table and can cancel work as the selection changes.</p>
+    <p>Shared comparison path<span class="badge internal">INTERNAL</span> · <code>values.TableDiff</code><span class="badge cross">CROSS-SUBSYSTEM</span></p>
+  </article>
+</section>
+
+<section aria-labelledby="surfaces">
+  <h2 id="surfaces">CLI and workbench</h2>
+  <article class="card" id="cli" data-boundary>
+    <h3><span class="kw func">func</span>newCLI<span class="badge cross">CROSS-SUBSYSTEM</span></h3>
+    <p><code>o-sqlite diff &lt;left.db&gt; &lt;right.db&gt; [--json|--md] [--table NAME] [--limit N] [--summary] [--tui]</code></p>
+    <p><code>o-sqlite &lt;left.db&gt; --compare &lt;right.db&gt;</code> opens the same interactive workbench as <code>diff --tui</code>. Register parameters and validation through the existing oden command registry. Text, Markdown, and JSON export consume the report through pure functions in <code>subsystems/formats</code>.</p>
+    <p>Existing <code>command</code> registration<span class="badge internal">INTERNAL</span> · oden, <code>sqlite.Compare</code>, <code>formats</code>, and <code>app</code><span class="badge cross">CROSS-SUBSYSTEM</span></p>
+  </article>
+  <article class="card" id="workbench" data-boundary>
+    <h3><span class="kw method">method</span>App.viewState<span class="badge cross">CROSS-SUBSYSTEM</span></h3>
+    <p><code>App</code> owns the selected report entry, filters, and requests. Use the existing command dispatch, panel focus, vertical motions, and input editor. The catalog declares comparison modes, bindings, filter kinds, and <code>compare.layout</code>. Load row details through <code>DiffTableRows</code> and update the view state with the current selection’s result.</p>
+    <p>App selections and existing panel state<span class="badge internal">INTERNAL</span> · Core focus state<span class="badge type">CROSS-TYPE</span> · <code>catalog</code>, <code>presentation.ViewState</code>, SQLite I/O<span class="badge cross">CROSS-SUBSYSTEM</span></p>
+  </article>
+  <article class="card" id="projection" data-boundary>
+    <h3><span class="kw func">func</span>presentation.Project<span class="badge pure">PURE</span><span class="badge cross">CROSS-SUBSYSTEM</span></h3>
+    <p>Compose the left rail, schema header, and row grid as data-driven <code>ViewNode</code> layouts using the same projector and widget renderer as the query workbench. The rail uses existing filtering and navigation. Its rows show status badges <code>+</code>, <code>−</code>, <code>~</code>, <code>=</code> and left and right counts.</p>
+    <p>The schema header renders column changes and DDL. Both <code>split</code> and <code>unified</code> use the same row values, and changed cells use theme tokens. The row kind filter can show <code>all</code>, <code>changed</code>, <code>only-left</code>, or <code>only-right</code>.</p>
+    <p><code>projectPage</code>, configured content sources, and shared focus and filter projection<span class="badge internal">INTERNAL</span> · <code>ui.ViewNode</code>, widgets, and layout traits<span class="badge cross">CROSS-SUBSYSTEM</span></p>
+  </article>
+  <article class="card" id="web" data-boundary>
+    <h3><span class="kw func">func</span>web.New<span class="badge cross">CROSS-SUBSYSTEM</span></h3>
+    <p>The existing local server exposes <code>GET /api/diff</code> in comparison mode. The shared page fetches the report and requests a table when selected. The endpoint returns <code>values.DBDiffReport</code> for both the overview and table drill-down. The page presents the same counts, row kinds, layouts, and change indicators.</p>
+    <p>Existing mux and JSON response functions<span class="badge internal">INTERNAL</span> · <code>sqlite.Compare</code>, <code>sqlite.DiffTableRows</code>, and <code>values.DBDiffReport</code><span class="badge cross">CROSS-SUBSYSTEM</span></p>
+  </article>
+</section>
+
+<section aria-labelledby="boundaries">
+  <h2 id="boundaries">Boundary Crossings Matrix</h2>
+  <article class="card" data-boundary>
+    <div id="flow-svg" aria-label="Comparison subsystem call graph"></div>
+    <script id="flow-source" type="text/plain">
+      flowchart LR
+        CLI[oden CLI] --> Compare[SQLite Compare]
+        TUI[Workbench state] --> Compare
+        Web[Local API] --> Compare
+        Compare --> DB[(Read-only SQLite sources)]
+        Compare --> Report[DBDiffReport]
+        Report --> Output[Text, Markdown, JSON]
+        Report --> Views[ViewNodes and web page]
+    </script>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Caller</th><th scope="col">Callee</th><th scope="col">Boundary</th><th scope="col">Contract</th></tr></thead>
+        <tbody>
+          <tr><td>CLI</td><td>oden, app, formats</td><td><span class="badge cross">CROSS-SUBSYSTEM</span></td><td>Dispatch and output</td></tr>
+          <tr><td>CLI, TUI, web</td><td>sqlite</td><td><span class="badge cross">CROSS-SUBSYSTEM</span></td><td>Compare and drill down</td></tr>
+          <tr><td>sqlite</td><td>SQLite driver</td><td><span class="badge cross">CROSS-SUBSYSTEM</span></td><td>Read-only transactions</td></tr>
+          <tr><td>App</td><td>Workbench focus state</td><td><span class="badge type">CROSS-TYPE</span></td><td>Existing focus methods</td></tr>
+          <tr><td>App</td><td>catalog, presentation</td><td><span class="badge cross">CROSS-SUBSYSTEM</span></td><td>Configured scope and layout</td></tr>
+          <tr><td>presentation</td><td>ochazuke</td><td><span class="badge cross">CROSS-SUBSYSTEM</span></td><td>ViewNodes, traits, theme</td></tr>
+          <tr><td>web</td><td>values</td><td><span class="badge cross">CROSS-SUBSYSTEM</span></td><td>Shared report payload</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </article>
+  <article class="card" id="verification">
+    <h3>Verification</h3>
+    <ul>
+      <li>Engine fixtures cover schema changes, views and indexes, ordinary and composite keys, rowid and multiset fallbacks, WAL visibility, and bounded sampling with exact totals.</li>
+      <li>Surface tests cover oden flags, JSON and Markdown, workbench projection, focus, filtering and layout changes, and web response parity.</li>
+      <li>Check Go formatting, vet, tests, dependency boundaries, and file hygiene before the Neon review handoff.</li>
+    </ul>
+  </article>
+</section>
+</main>
+<script>
+const cards = [...document.querySelectorAll(".card")];
+const filter = document.getElementById("filter");
+const highlight = document.getElementById("highlight");
+const boundary = document.getElementById("boundary");
+const count = document.getElementById("count");
+const term = input => input.value.trim().toLowerCase();
+
+function updateCards() {
+  let visible = 0;
+  for (const card of cards) {
+    const content = card.textContent.toLowerCase();
+    const crosses = card.hasAttribute("data-boundary");
+    card.hidden = (boundary.getAttribute("aria-pressed") === "true" && !crosses) || !content.includes(term(filter));
+    card.classList.toggle("highlighted", term(highlight) !== "" && content.includes(term(highlight)));
+    if (!card.hidden) visible++;
+  }
+  count.value = `${visible} of ${cards.length} cards`;
+}
+
+filter.addEventListener("input", updateCards);
+highlight.addEventListener("input", updateCards);
+boundary.addEventListener("click", () => {
+  boundary.setAttribute("aria-pressed", String(boundary.getAttribute("aria-pressed") !== "true"));
+  updateCards();
+});
+document.getElementById("reset").addEventListener("click", () => {
+  filter.value = "";
+  highlight.value = "";
+  boundary.setAttribute("aria-pressed", "false");
+  updateCards();
+});
+document.querySelectorAll("a[href^='#']").forEach(link => {
+  link.addEventListener("click", () => {
+    const target = document.getElementById(link.hash.slice(1));
+    if (target && target.hidden) document.getElementById("reset").click();
+  });
+});
+updateCards();
+</script>
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+mermaid.initialize({ startOnLoad: false, theme: "dark" });
+const source = document.getElementById("flow-source").textContent;
+const { svg } = await mermaid.render("comparison-subsystems", source);
+document.getElementById("flow-svg").innerHTML = svg;
+</script>
+</body>
+</html>
