@@ -32,10 +32,11 @@ type Catalog struct {
 
 // Page is a named composition loaded from the catalog.
 type Page struct {
-	Mode       string      `json:"mode"`
-	Layout     ui.ViewNode `json:"layout"`
-	FooterKeys []string    `json:"footerKeys"`
-	Initial    string      `json:"initial"`
+	Mode        string      `json:"mode"`
+	Layout      ui.ViewNode `json:"layout"`
+	FooterKeys  []string    `json:"footerKeys"`
+	LayoutOrder []string    `json:"layoutOrder"`
+	Initial     string      `json:"initial"`
 }
 
 // Overlay declares the content source, interaction mode, and submit action

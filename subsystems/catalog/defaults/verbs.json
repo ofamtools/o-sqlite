@@ -1,6 +1,6 @@
 [
   {"id": "compare.inspect", "description": "Scan row differences for the selected database object", "tags": ["compare"]},
-  {"id": "compare.layout", "description": "Set the row comparison layout", "params": [{"name": "id", "type": "string", "required": true, "enum": ["split", "unified"]}], "tags": ["compare"]},
+  {"id": "compare.layout", "description": "Set or cycle the row comparison layout", "params": [{"name": "id", "type": "string", "enum": ["split", "unified"]}], "tags": ["compare"]},
   {"id": "compare.kind", "description": "Set the visible row comparison kind", "params": [{"name": "id", "type": "string", "required": true, "enum": ["all", "changed", "only-left", "only-right"]}], "tags": ["compare"]},
   {"id": "schema.refresh", "description": "Refresh the database schema and row counts", "tags": ["schema", "user"]},
   {"id": "query.trigger", "description": "Start a query builder step", "params": [{"name": "prefix", "type": "string", "required": true, "enum": ["@", "#", "/"], "description": "Tables, columns, or SQL keywords"}], "tags": ["query", "user"]},

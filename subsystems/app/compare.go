@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"ofam.dev/o-sqlite/subsystems/catalog"
 	"ofam.dev/o-sqlite/subsystems/presentation"
@@ -132,6 +133,10 @@ func (a *App) compareLayout(s core.State, cmd core.Command) core.StepResult {
 		return a.fail(s, errors.New("open two databases to change comparison layout"))
 	}
 	id := cmd.Arg("id")
+	if layouts := a.page.LayoutOrder; id == "" && len(layouts) > 0 {
+		current := slices.Index(layouts, a.compare.view.Layout)
+		id = layouts[(current+1)%len(layouts)]
+	}
 	if !presentation.HasComparisonLayout(a.view, id) {
 		return a.fail(s, fmt.Errorf("unknown comparison layout %q", id))
 	}

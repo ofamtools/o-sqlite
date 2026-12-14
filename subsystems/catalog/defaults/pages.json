@@ -1,6 +1,7 @@
 {
   "compare": {
     "mode": "compare",
+    "layoutOrder": ["split", "unified"],
     "initial": "compare.inspect",
     "footerKeys": ["/", "tab", "enter", "g d", "g l", "g w", "?"],
     "layout": {

@@ -68,9 +68,6 @@ func (a *App) facts(s core.State) map[string]any {
 		"hasFilter":  a.filterText(panelOf(s)) != "",
 		"exportable": len(a.view.Result.Columns) > 0 && a.view.Result.Error == "",
 	}
-	if a.compare != nil {
-		facts["compareLayout"] = a.compare.view.Layout
-	}
 	if step := a.builder.Snapshot().Step; step != nil {
 		facts["filterEmpty"] = step.Filter == ""
 		facts["multiSelect"] = step.MultiSelect
