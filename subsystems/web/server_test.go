@@ -309,3 +309,67 @@ func TestWorkbenchPreview(t *testing.T) {
 	t.Log("Workbench preview:", url)
 	<-ctx.Done()
 }
+
+func TestCompareRoutes(t *testing.T) {
+	left, right := fixture(t), fixture(t)
+	if result := right.Execute(t.Context(), "UPDATE users SET email = 'updated' WHERE id = 1", 0); result.Error != "" {
+		t.Fatal(result.Error)
+	}
+	if result := right.Execute(t.Context(), "DELETE FROM users WHERE id = 2", 0); result.Error != "" {
+		t.Fatal(result.Error)
+	}
+	opts := Options{Compare: &CompareOptions{
+		LeftPath: left.Path(), RightPath: right.Path(),
+		Diff: sqlite.DiffOptions{Summary: true, Limit: 1}, Layout: "unified",
+	}}
+	server := New(left, opts)
+	html := request(t, server.Handler(), "GET", "/", nil, nil)
+	if !strings.Contains(html.Body.String(), `data-compare-layout="unified"`) {
+		t.Fatal("comparison workbench did not receive the initial layout")
+	}
+
+	var summary values.DBDiffReport
+	request(t, server.Handler(), "GET", "/api/diff", nil, &summary)
+	if summary.LeftPath != left.Path() || summary.RightPath != right.Path() ||
+		!summary.SummaryOnly || len(summary.Tables) != 3 {
+		t.Fatalf("overview report: %+v", summary)
+	}
+	var detail values.DBDiffReport
+	request(t, server.Handler(), "GET", "/api/diff?table=users&summary=false&kind=changed", nil, &detail)
+	desired, err := sqlite.Compare(t.Context(), left.Path(), right.Path(), sqlite.DiffOptions{Table: "users", Limit: 1, Kind: "changed"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := json.Marshal(desired)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Decode independently to compare the shared JSON shape and numeric representation.
+	var want values.DBDiffReport
+	if err := json.Unmarshal(data, &want); err != nil {
+		t.Fatal(err)
+	}
+	if len(detail.Tables) != 1 || len(detail.Tables[0].SampleRows) != 1 ||
+		detail.Tables[0].SampleRows[0].Kind != "changed" || !reflect.DeepEqual(detail, want) {
+		t.Fatalf("web and engine reports differ\n got: %+v\nwant: %+v", detail, want)
+	}
+	for _, test := range []struct {
+		path string
+		code int
+	}{
+		{"/api/diff?limit=-1", http.StatusBadRequest},
+		{"/api/diff?kind=equal", http.StatusBadRequest},
+		{"/api/diff?table=missing", http.StatusNotFound},
+	} {
+		response := httptest.NewRecorder()
+		server.Handler().ServeHTTP(response, httptest.NewRequest("GET", test.path, nil))
+		if response.Code != test.code {
+			t.Errorf("GET %s: %d, want %d", test.path, response.Code, test.code)
+		}
+	}
+	response := httptest.NewRecorder()
+	New(left, Options{}).Handler().ServeHTTP(response, httptest.NewRequest("GET", "/api/diff", nil))
+	if response.Code != http.StatusNotFound {
+		t.Fatalf("ordinary workbench exposed the comparison route: %d", response.Code)
+	}
+}

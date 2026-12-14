@@ -64,18 +64,22 @@ func New(engine *sqlite.Engine, opts Options) *Server {
 	mux.HandleFunc("GET /api/distinct", s.distinct)
 	mux.HandleFunc("GET /api/suggest/joins", s.joins)
 	mux.HandleFunc("POST /api/export", s.export)
-	var comparisonLayout string
+	page := struct {
+		CompareLayout  string
+		CompareSummary bool
+	}{}
 	if opts.Compare != nil {
-		comparisonLayout = opts.Compare.Layout
-		if comparisonLayout != "unified" {
-			comparisonLayout = "split"
+		page.CompareLayout = opts.Compare.Layout
+		page.CompareSummary = opts.Compare.Diff.Summary
+		if page.CompareLayout != "unified" {
+			page.CompareLayout = "split"
 		}
 		mux.HandleFunc("GET /api/diff", s.diff)
 	}
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-cache")
-		_ = index.Execute(w, comparisonLayout)
+		_ = index.Execute(w, page)
 	})
 	s.handler = mux
 	return s
