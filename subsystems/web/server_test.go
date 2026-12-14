@@ -320,11 +320,12 @@ func TestCompareRoutes(t *testing.T) {
 	}
 	opts := Options{Compare: &CompareOptions{
 		LeftPath: left.Path(), RightPath: right.Path(),
-		Diff: sqlite.DiffOptions{Summary: true, Limit: 1}, Layout: "unified",
+		Diff: sqlite.DiffOptions{Summary: true, Limit: 1, Kind: "only-left"}, Layout: "unified",
 	}}
 	server := New(left, opts)
 	html := request(t, server.Handler(), "GET", "/", nil, nil)
-	if !strings.Contains(html.Body.String(), `data-compare-layout="unified"`) {
+	if !strings.Contains(html.Body.String(), `data-compare-layout="unified"`) ||
+		!strings.Contains(html.Body.String(), `data-compare-kind="only-left"`) {
 		t.Fatal("comparison workbench did not receive the initial layout")
 	}
 

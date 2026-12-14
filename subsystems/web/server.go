@@ -66,10 +66,12 @@ func New(engine *sqlite.Engine, opts Options) *Server {
 	mux.HandleFunc("POST /api/export", s.export)
 	page := struct {
 		CompareLayout  string
+		CompareKind    string
 		CompareSummary bool
 	}{}
 	if opts.Compare != nil {
 		page.CompareLayout = opts.Compare.Layout
+		page.CompareKind = opts.Compare.Diff.Kind
 		page.CompareSummary = opts.Compare.Diff.Summary
 		if page.CompareLayout != "unified" {
 			page.CompareLayout = "split"

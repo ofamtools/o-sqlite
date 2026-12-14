@@ -291,6 +291,7 @@ func runWeb(c *oden.Ctx, p oden.Parsed) (err error) {
 		if err != nil {
 			return err
 		}
+		opts.Kind = cfg.Settings.String("compare.kind", "all")
 		// Validate both sources before publishing a listener.
 		other, err := sqlite.Open(right, true)
 		if err != nil {
